@@ -1,7 +1,6 @@
 import Interaction from "../models/interactionModel.js";
 import SavedArticle from "../models/savedArticleModel.js";
-import { fetchNews } from "../providers/newsDataProvider.js";
-import { mapArticle } from "../mappers/articleMapper.js";
+import { fetchAggregatedCandidates } from "./multiSourceService.js";
 import { rankAndExplainCandidates } from "./aiService.js";
 
 export const getPersonalizedRecommendations = async (userId) => {
@@ -24,12 +23,10 @@ export const getPersonalizedRecommendations = async (userId) => {
             ...recentInteractions.map((i) => ({ title: i.articleId, category: i.event })),
         ].slice(0, 10);
 
-        // 2. Multi-Category Candidate Pooling
+        // 2. Multi-Category Candidate Pooling across All Active News Providers (NewsData, RSS Feeds, GNews, NewsAPI)
         const categories = ["technology", "business", "sports", "science", "world"];
         const candidatePromises = categories.map((cat) =>
-            fetchNews({ category: cat })
-                .then((res) => res.results || [])
-                .catch(() => [])
+            fetchAggregatedCandidates({ category: cat }).catch(() => [])
         );
 
         const poolResults = await Promise.all(candidatePromises);
@@ -39,20 +36,19 @@ export const getPersonalizedRecommendations = async (userId) => {
         const seenIds = new Set();
         const candidatePool = [];
 
-        for (const raw of rawCandidates) {
-            const mapped = mapArticle(raw);
-            if (mapped.id && !seenIds.has(mapped.id)) {
-                seenIds.add(mapped.id);
-                candidatePool.push(mapped);
+        for (const article of rawCandidates) {
+            if (article.id && !seenIds.has(article.id)) {
+                seenIds.add(article.id);
+                candidatePool.push(article);
             }
-            if (candidatePool.length >= 25) break; // Limit pool size for fast inference
+            if (candidatePool.length >= 30) break;
         }
 
         if (candidatePool.length === 0) {
             return [];
         }
 
-        // 4. Zero-Shot LLM Reranking & XAI Generation via Gemini
+        // 4. Zero-Shot LLM Reranking & XAI Generation via Gemini (with Ollama Fallback)
         const evaluations = await rankAndExplainCandidates(candidatePool, userInteractions);
 
         // 5. Merge scores and explanations
@@ -91,10 +87,10 @@ export const getPersonalizedRecommendations = async (userId) => {
             console.log("ℹ️ No interaction history recorded yet. Using cold-start defaults.");
         }
 
-        console.log("\n🤖 GEMINI RERANKED & SCORED RECOMMENDATIONS:");
+        console.log("\n🤖 MULTI-PROVIDER AI RERANKED & SCORED RECOMMENDATIONS:");
         console.log("--------------------------------------------------------------");
         finalResults.slice(0, 5).forEach((art, idx) => {
-            console.log(`   ${idx + 1}. [${art.score}% Match] "${art.title}"`);
+            console.log(`   ${idx + 1}. [${art.score}% Match | Source: ${art.source}] "${art.title}"`);
             console.log(`      💡 Why: ${art.aiReason}`);
         });
         console.log("==============================================================\n");
