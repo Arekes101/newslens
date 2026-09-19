@@ -1,12 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
     getArticleId,
-    sendInteraction,
-    aiSummarize,
-    aiExplain,
-    aiKeypoints,
-    aiSentiment,
-    aiChat
+    sendInteraction
 } from '../services/api';
 
 export default function ArticleCard({
@@ -14,18 +9,13 @@ export default function ArticleCard({
     index,
     isSaved,
     onSaveToggle,
-    onShowAI,
     currentView,
     onOpenModal
 }) {
-
     const cardRef = useRef(null);
     const articleId = getArticleId(article);
 
     const [isLiked, setIsLiked] = useState(false);
-    const [isChatOpen, setIsChatOpen] = useState(false);
-    const [question, setQuestion] = useState('');
-    const [isLoadingAI, setIsLoadingAI] = useState(false);
     const [imgError, setImgError] = useState(false);
 
     const hasValidImage =
@@ -71,44 +61,19 @@ export default function ArticleCard({
         };
     }, [articleId]);
 
-    const articleText = `Title:\n${article.title}\n\nDescription:\n${article.description || ''}`;
-
-    const handleAction = async (actionFn, interactionEvent) => {
-        try {
-            setIsLoadingAI(true);
-            const result = await actionFn(articleText);
-            onShowAI(result);
-            if (interactionEvent) sendInteraction(articleId, interactionEvent);
-        } catch (err) {
-            onShowAI(`**Error:** ${err.message}`);
-        } finally {
-            setIsLoadingAI(false);
-        }
-    };
-
-    const handleChatSubmit = async (e) => {
-        e.preventDefault();
-        if (!question.trim()) return;
-
-        try {
-            setIsLoadingAI(true);
-            const answer = await aiChat(articleText, question);
-            onShowAI(answer);
-            sendInteraction(articleId, 'ai_chat');
-            setQuestion('');
-        } catch (err) {
-            onShowAI(`**Error:** ${err.message}`);
-        } finally {
-            setIsLoadingAI(false);
-        }
-    };
-
-    const handleLike = async () => {
+    const handleLike = (e) => {
+        e.stopPropagation();
         setIsLiked(true);
         sendInteraction(articleId, 'like');
     };
 
-    const handleShare = async () => {
+    const handleSave = (e) => {
+        e.stopPropagation();
+        onSaveToggle(article);
+    };
+
+    const handleShare = async (e) => {
+        e.stopPropagation();
         sendInteraction(articleId, 'share');
 
         if (navigator.share && article.url) {
@@ -117,21 +82,17 @@ export default function ArticleCard({
                     title: article.title,
                     url: article.url
                 });
-            } catch (err) {
-                // Share cancelled
-            }
+            } catch (err) {}
         } else if (article.url) {
             try {
                 await navigator.clipboard.writeText(article.url);
                 alert('Link copied to clipboard.');
-            } catch (err) {
-                console.error(err);
-            }
+            } catch (err) {}
         }
     };
 
     const handleCardClick = (e) => {
-        if (e.target.closest('button, a, input, form')) return;
+        if (e.target.closest('button, a')) return;
         if (onOpenModal) onOpenModal(index);
     };
 
@@ -141,14 +102,12 @@ export default function ArticleCard({
     };
 
     return (
-
         <div
             ref={cardRef}
-            className={`card ${isChatOpen ? 'chat-open' : ''} ${!hasValidImage ? 'no-image' : ''}`}
+            className={`card ${!hasValidImage ? 'no-image' : ''}`}
             data-article-id={articleId}
             onClick={handleCardClick}
         >
-
             {hasValidImage && (
                 <div className="card-img-wrapper">
                     <img
@@ -160,10 +119,9 @@ export default function ArticleCard({
             )}
 
             <div className="card-content">
-
                 {typeof article.score === 'number' && (
                     <div className="match-badge">
-                        🎯 {article.score}% Semantic Match
+                        {article.score}% Match
                     </div>
                 )}
 
@@ -197,45 +155,6 @@ export default function ArticleCard({
 
                 <div className="buttons">
                     <button
-                        className="summaryBtn"
-                        onClick={() => handleAction((t) => aiSummarize(t), 'ai_summary')}
-                        disabled={isLoadingAI}
-                    >
-                        Summarize
-                    </button>
-
-                    <button
-                        className="explainBtn"
-                        onClick={() => handleAction((t) => aiExplain(t))}
-                        disabled={isLoadingAI}
-                    >
-                        Explain
-                    </button>
-
-                    <button
-                        className="keypointsBtn"
-                        onClick={() => handleAction((t) => aiKeypoints(t))}
-                        disabled={isLoadingAI}
-                    >
-                        Key Points
-                    </button>
-
-                    <button
-                        className="sentimentBtn"
-                        onClick={() => handleAction((t) => aiSentiment(t))}
-                        disabled={isLoadingAI}
-                    >
-                        Sentiment
-                    </button>
-
-                    <button
-                        className="askBtn"
-                        onClick={() => setIsChatOpen(!isChatOpen)}
-                    >
-                        Ask AI
-                    </button>
-
-                    <button
                         className={`likeBtn ${isLiked ? 'active' : ''}`}
                         onClick={handleLike}
                     >
@@ -244,7 +163,7 @@ export default function ArticleCard({
 
                     <button
                         className={`saveBtn ${isSaved ? 'active' : ''}`}
-                        onClick={() => onSaveToggle(article)}
+                        onClick={handleSave}
                     >
                         {isSaved ? '★ Saved' : '☆ Save'}
                     </button>
@@ -253,19 +172,8 @@ export default function ArticleCard({
                         ↗ Share
                     </button>
                 </div>
-
-                <form className="chat-box" onSubmit={handleChatSubmit}>
-                    <input
-                        className="questionInput"
-                        placeholder="Ask about this story..."
-                        value={question}
-                        onChange={(e) => setQuestion(e.target.value)}
-                    />
-                    <button type="submit" className="chatBtn" disabled={isLoadingAI}>
-                        Ask
-                    </button>
-                </form>
             </div>
         </div>
     );
 }
+

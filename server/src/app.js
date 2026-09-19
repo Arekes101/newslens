@@ -2,42 +2,42 @@ import express from "express";
 import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
+import fs from "fs";
 
 import newsRoutes from "./routes/newsRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
 import interactionRoutes from "./routes/interactionRoutes.js";
 import savedArticleRoutes from "./routes/savedArticleRoutes.js";
 import recommendationRoutes from "./routes/recommendationRoutes.js";
+import { errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
 
-// Needed to get __dirname in ES modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Path to your frontend folder
-const frontendPath = path.join(__dirname, "../../frontend");
+const clientDistPath = path.join(__dirname, "../../client/dist");
 
 app.use(cors());
 app.use(express.json());
 
-// Serve frontend files
-app.use(express.static(frontendPath));
-
-// When visiting /
-app.get("/", (req, res) => {
-    res.sendFile(path.join(frontendPath, "index.html"));
-});
-
 // API routes
 app.use("/api/news", newsRoutes);
-
 app.use("/api/ai", aiRoutes);
-
 app.use("/api/interactions", interactionRoutes);
-
 app.use("/api/saved", savedArticleRoutes);
-
 app.use("/api/recommendations", recommendationRoutes);
+
+// Static file serving from client build if present
+if (fs.existsSync(clientDistPath)) {
+  app.use(express.static(clientDistPath));
+  app.use((req, res, next) => {
+    if (req.path.startsWith("/api/")) return next();
+    res.sendFile(path.join(clientDistPath, "index.html"));
+  });
+}
+
+// Centralized error middleware
+app.use(errorHandler);
 
 export default app;

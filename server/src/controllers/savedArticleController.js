@@ -3,95 +3,67 @@ import {
   getSavedArticles,
   unsaveArticle,
 } from "../services/savedArticleService.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 
-export const save = async (req, res) => {
-  try {
-    const {
-      userId = "demo-user",
-      articleId,
-      title,
-      description = "",
-      image = "",
-      url = "",
-      source = "",
-      publishedAt = "",
-    } = req.body;
+export const save = asyncHandler(async (req, res) => {
+  const {
+    userId = "demo-user",
+    articleId,
+    title,
+    description = "",
+    image = "",
+    url = "",
+    source = "",
+    publishedAt = "",
+  } = req.body;
 
-    if (!articleId || !title) {
-      return res.status(400).json({
-        success: false,
-        message: "articleId and title are required",
-      });
-    }
-
-    const article = await saveArticle({
-      userId,
-      articleId,
-      title,
-      description,
-      image,
-      url,
-      source,
-      publishedAt,
-    });
-
-    res.status(201).json({
-      success: true,
-      article,
-    });
-  } catch (error) {
-    console.error("Save article error:", error);
-
-    res.status(500).json({
+  if (!articleId || !title) {
+    return res.status(400).json({
       success: false,
-      message: "Failed to save article",
+      message: "articleId and title are required",
     });
   }
-};
 
-export const getSaved = async (req, res) => {
-  try {
-    const { userId } = req.params;
+  const article = await saveArticle({
+    userId,
+    articleId,
+    title,
+    description,
+    image,
+    url,
+    source,
+    publishedAt,
+  });
 
-    const articles = await getSavedArticles(userId);
+  res.status(201).json({
+    success: true,
+    article,
+  });
+});
 
-    res.json({
-      success: true,
-      articles,
-    });
-  } catch (error) {
-    console.error("Get saved articles error:", error);
+export const getSaved = asyncHandler(async (req, res) => {
+  const { userId } = req.params;
+  const articles = await getSavedArticles(userId);
 
-    res.status(500).json({
+  res.json({
+    success: true,
+    articles,
+  });
+});
+
+export const removeSaved = asyncHandler(async (req, res) => {
+  const { userId, articleId } = req.params;
+  const article = await unsaveArticle(userId, articleId);
+
+  if (!article) {
+    return res.status(404).json({
       success: false,
-      message: "Failed to get saved articles",
+      message: "Saved article not found",
     });
   }
-};
 
-export const removeSaved = async (req, res) => {
-  try {
-    const { userId, articleId } = req.params;
-
-    const article = await unsaveArticle(userId, articleId);
-
-    if (!article) {
-      return res.status(404).json({
-        success: false,
-        message: "Saved article not found",
-      });
-    }
-
-    res.json({
-      success: true,
-      message: "Article removed from saved articles",
-    });
-  } catch (error) {
-    console.error("Remove saved article error:", error);
-
-    res.status(500).json({
-      success: false,
-      message: "Failed to remove saved article",
-    });
-  }
-};
+  res.json({
+    success: true,
+    message: "Article removed from saved articles",
+  });
+});

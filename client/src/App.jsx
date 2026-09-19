@@ -189,6 +189,56 @@ export default function App() {
         }
     };
 
+    const [page, setPage] = useState(1);
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+    const handleLoadMore = async () => {
+        if (isLoadingMore) return;
+        setIsLoadingMore(true);
+        try {
+            const nextPage = page + 1;
+            setPage(nextPage);
+
+            if (currentView === 'latest') {
+                const more = await fetchNews({ ...filterParams, page: nextPage });
+                if (more && more.length > 0) {
+                    setArticles((prev) => {
+                        const existingIds = new Set(prev.map((a) => getArticleId(a)).filter(Boolean));
+                        const existingTitles = new Set(prev.map((a) => (a.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 30)));
+                        const newUnique = more.filter((a) => {
+                            const id = getArticleId(a);
+                            const normTitle = (a.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 30);
+                            if (id && existingIds.has(id)) return false;
+                            if (normTitle && existingTitles.has(normTitle)) return false;
+                            return true;
+                        });
+                        return [...prev, ...newUnique];
+                    });
+                }
+            } else if (currentView === 'forYou') {
+                const moreRecs = await fetchRecommendations();
+                if (moreRecs && moreRecs.length > 0) {
+                    setRecommendations((prev) => {
+                        const existingIds = new Set(prev.map((a) => getArticleId(a)).filter(Boolean));
+                        const existingTitles = new Set(prev.map((a) => (a.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 30)));
+                        const newUnique = moreRecs.filter((a) => {
+                            const id = getArticleId(a);
+                            const normTitle = (a.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 30);
+                            if (id && existingIds.has(id)) return false;
+                            if (normTitle && existingTitles.has(normTitle)) return false;
+                            return true;
+                        });
+                        return [...prev, ...newUnique];
+                    });
+                }
+            }
+        } catch (err) {
+            console.error('Failed to load more news:', err);
+        } finally {
+            setIsLoadingMore(false);
+        }
+    };
+
     const activeArticles =
         currentView === 'latest'
             ? articles
@@ -199,12 +249,23 @@ export default function App() {
     const handleModalNavigate = (direction) => {
         if (!activeArticles || activeArticles.length === 0) return;
         let nextIndex = modalIndex + direction;
+
+        if (nextIndex >= activeArticles.length) {
+            if (currentView !== 'saved') {
+                const prevLength = activeArticles.length;
+                handleLoadMore().then(() => {
+                    setModalIndex(prevLength);
+                });
+            }
+            return;
+        }
+
         if (nextIndex < 0) nextIndex = activeArticles.length - 1;
-        if (nextIndex >= activeArticles.length) nextIndex = 0;
         setModalIndex(nextIndex);
     };
 
     const currentModalArticle = activeArticles[modalIndex] || null;
+    const nextModalArticle = activeArticles[modalIndex + 1] || null;
     const currentModalArticleId = currentModalArticle ? getArticleId(currentModalArticle) : null;
 
     return (
@@ -251,31 +312,46 @@ export default function App() {
                 )}
 
                 {!isLoading && activeArticles.length > 0 && (
-                    <section className="news-grid">
-                        {activeArticles.map((article, idx) => {
-                            const id = getArticleId(article) || `art-${idx}`;
-                            return (
-                                <ArticleCard
-                                    key={id}
-                                    article={article}
-                                    index={idx}
-                                    isSaved={savedArticleIds.has(id)}
-                                    onSaveToggle={handleSaveToggle}
-                                    onShowAI={(text) => setAiContent(text)}
-                                    currentView={currentView}
-                                    onOpenModal={(i) => {
-                                        setModalIndex(i);
-                                        setIsModalOpen(true);
-                                    }}
-                                />
-                            );
-                        })}
-                    </section>
+                    <>
+                        <section className="news-grid">
+                            {activeArticles.map((article, idx) => {
+                                const id = getArticleId(article) || `art-${idx}`;
+                                return (
+                                    <ArticleCard
+                                        key={id}
+                                        article={article}
+                                        index={idx}
+                                        isSaved={savedArticleIds.has(id)}
+                                        onSaveToggle={handleSaveToggle}
+                                        onShowAI={(text) => setAiContent(text)}
+                                        currentView={currentView}
+                                        onOpenModal={(i) => {
+                                            setModalIndex(i);
+                                            setIsModalOpen(true);
+                                        }}
+                                    />
+                                );
+                            })}
+                        </section>
+
+                        {currentView !== 'saved' && (
+                            <div className="load-more-feed-container">
+                                <button
+                                    className="btn btn-outline load-more-feed-btn"
+                                    onClick={handleLoadMore}
+                                    disabled={isLoadingMore}
+                                >
+                                    {isLoadingMore ? 'Loading More Articles...' : 'Load More Articles'}
+                                </button>
+                            </div>
+                        )}
+                    </>
                 )}
 
                 {/* Immersive Reader Modal */}
                 <ReaderModal
                     article={currentModalArticle}
+                    nextArticle={nextModalArticle}
                     index={modalIndex}
                     total={activeArticles.length}
                     isOpen={isModalOpen}
@@ -283,6 +359,8 @@ export default function App() {
                     onNavigate={handleModalNavigate}
                     isSaved={currentModalArticleId ? savedArticleIds.has(currentModalArticleId) : false}
                     onSaveToggle={handleSaveToggle}
+                    onLoadMore={handleLoadMore}
+                    isLoadingMore={isLoadingMore}
                 />
             </main>
         </div>

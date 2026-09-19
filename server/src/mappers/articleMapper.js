@@ -1,30 +1,54 @@
-export const mapArticle = (article) => ({
-  id: article.article_id,
+export const mapArticle = (article) => {
+  let content = article.content ?? article.full_content ?? "";
+  let description = article.description ?? article.snippet ?? "";
 
-  title: article.title ?? "No Title",
+  const isPaywallString = (str) =>
+    typeof str === 'string' &&
+    (str.includes("ONLY AVAILABLE IN PAID PLANS") ||
+     str.includes("ONLY AVAILABLE IN PAID PLAN") ||
+     str.toLowerCase().includes("paid plan"));
 
-  description:
-    article.description ?? "No description available.",
+  if (isPaywallString(content)) {
+    content = "";
+  }
+  if (isPaywallString(description)) {
+    description = "";
+  }
 
-  image:
-    article.image_url ??
-    "https://placehold.co/600x400?text=No+Image",
+  const finalDescription = description || content || "No description available.";
 
-  url: article.link,
+  return {
+    id: article.article_id ?? article.id ?? article.link,
 
-  source: article.source_name,
+    title: article.title ?? "No Title",
 
-  publishedAt: article.pubDate,
+    description: finalDescription,
 
-  category:
-    Array.isArray(article.category)
-      ? article.category[0] ?? ""
-      : article.category ?? "",
+    content: content,
 
-  country:
-    Array.isArray(article.country)
-      ? article.country[0] ?? ""
-      : article.country ?? "",
+    image:
+      article.image_url ??
+      article.urlToImage ??
+      article.image ??
+      "https://placehold.co/600x400?text=No+Image",
 
-  language: article.language ?? "",
-});
+    url: article.link ?? article.url,
+
+    source: typeof article.source_name === 'string' ? article.source_name : (article.source?.name || article.source || "News"),
+
+    publishedAt: article.pubDate ?? article.publishedAt,
+
+    category:
+      Array.isArray(article.category)
+        ? article.category[0] ?? ""
+        : article.category ?? "",
+
+    country:
+      Array.isArray(article.country)
+        ? article.country[0] ?? ""
+        : article.country ?? "",
+
+    language: article.language ?? "",
+  };
+};
+

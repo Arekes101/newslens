@@ -1,117 +1,69 @@
 import * as newsService from "../services/newsService.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 
-export const getNews = async (req, res) => {
-  try {
-    const category = req.query.category || "";
-    const page = req.query.page || "";
+export const getNews = asyncHandler(async (req, res) => {
+  const category = req.query.category || "";
+  const page = req.query.page || "";
+  const result = await newsService.getNews(category, page);
 
-    const result = await newsService.getNews(category, page);
+  res.json({
+    success: true,
+    articles: result.articles,
+    nextPage: result.nextPage,
+  });
+});
 
-    res.json({
-      success: true,
-      articles: result.articles,
-      nextPage: result.nextPage,
-    });
-  } catch (error) {
-    console.error(error);
+export const searchNews = asyncHandler(async (req, res) => {
+  const { q, page } = req.query;
 
-    res.status(500).json({
+  if (!q) {
+    return res.status(400).json({
       success: false,
-      message: "Failed to fetch news",
+      message: "Search query is required",
     });
   }
-};
 
-export const searchNews = async (req, res) => {
-  try {
-    const { q, page } = req.query;
+  const result = await newsService.searchNews(q, page || "");
 
-    if (!q) {
-      return res.status(400).json({
-        success: false,
-        message: "Search query is required",
-      });
-    }
+  res.json({
+    success: true,
+    articles: result.articles,
+    nextPage: result.nextPage,
+  });
+});
 
-    const result = await newsService.searchNews(q, page || "");
+export const getCategoryNews = asyncHandler(async (req, res) => {
+  const { category } = req.params;
+  const page = req.query.page || "";
+  const result = await newsService.getNewsByCategory(category, page);
 
-    res.json({
-      success: true,
-      articles: result.articles,
-      nextPage: result.nextPage,
-    });
-  } catch (error) {
-    console.error(error);
+  res.json({
+    success: true,
+    articles: result.articles,
+    nextPage: result.nextPage,
+  });
+});
 
-    res.status(500).json({
-      success: false,
-      message: "Failed to search news",
-    });
-  }
-};
+export const getCountryNews = asyncHandler(async (req, res) => {
+  const { country } = req.params;
+  const page = req.query.page || "";
+  const result = await newsService.getNewsByCountry(country, page);
 
-export const getCategoryNews = async (req, res) => {
-  try {
-    const { category } = req.params;
-    const page = req.query.page || "";
+  res.json({
+    success: true,
+    articles: result.articles,
+    nextPage: result.nextPage,
+  });
+});
 
-    const result = await newsService.getNewsByCategory(category, page);
+export const getLanguageNews = asyncHandler(async (req, res) => {
+  const { language } = req.params;
+  const page = req.query.page || "";
+  const result = await newsService.getNewsByLanguage(language, page);
 
-    res.json({
-      success: true,
-      articles: result.articles,
-      nextPage: result.nextPage,
-    });
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      success: false,
-      message: "Failed to fetch category news",
-    });
-  }
-};
-
-export const getCountryNews = async (req, res) => {
-  try {
-    const { country } = req.params;
-    const page = req.query.page || "";
-
-    const result = await newsService.getNewsByCountry(country, page);
-
-    res.json({
-      success: true,
-      articles: result.articles,
-      nextPage: result.nextPage,
-    });
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      success: false,
-      message: "Failed to fetch country news",
-    });
-  }
-};
-
-export const getLanguageNews = async (req, res) => {
-  try {
-    const { language } = req.params;
-    const page = req.query.page || "";
-
-    const result = await newsService.getNewsByLanguage(language, page);
-
-    res.json({
-      success: true,
-      articles: result.articles,
-      nextPage: result.nextPage,
-    });
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      success: false,
-      message: "Failed to fetch language news",
-    });
-  }
-};
+  res.json({
+    success: true,
+    articles: result.articles,
+    nextPage: result.nextPage,
+  });
+});

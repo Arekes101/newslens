@@ -1,40 +1,65 @@
-# 📰 NewsLens-AI — Real-Time LLM Personalization Engine & Explainable AI (XAI)
+# 📰 NewsLens-AI — Real-Time LLM Personalization Engine & Grounded AI Intelligence Dashboard
 
-> **A Next-Generation Personalization News Platform powered by Google Gemini Zero-Shot Semantic Reranking and Transparent Explainable AI (XAI).**
+> **An advanced, production-grade Software Engineering project featuring Zero-Shot LLM Semantic Personalization, Multi-LLM Fallback Architecture (Google Gemini + Local Ollama), and Explainable AI (XAI).**
 
 ---
 
 ## 🌟 Executive Summary
 
-Traditional news recommendation systems rely on static Machine Learning pipelines (e.g., Matrix Factorization, Offline Vector Embeddings, collaborative filtering) that require heavy pre-training and struggle with **cold-start real-time news streaming**.
+Traditional news recommendation systems rely on static offline ML pipelines (e.g., matrix factorization, batch embeddings, collaborative filtering) that suffer from cold-start latency and lack transparency.
 
-**NewsLens-AI** introduces a novel, production-grade architecture that replaces offline ML models with a **Real-Time Zero-Shot LLM Reranking & Explainable AI (XAI) Engine**. Powered by **Google Gemini**, NewsLens-AI dynamically synthesizes user interaction history (saves, likes, AI queries) on-the-fly to score, filter, and explain live news candidate pools in real-time.
-
----
-
-## ✨ Key Features
-
-- 🎯 **Real-Time Zero-Shot Personalization**: Dynamically scores live news candidate articles (0–100% Match) based on live user interaction history without pre-trained model weights.
-- 💡 **Explainable AI (XAI)**: Every personalized article includes a human-readable explanation (*"Why For You"*) detailing why the story matches your preferences.
-- ⚡ **Instant Intent Adaptation**: Save or like an article on a topic (e.g. *Quantum Computing* or *Sports*), and your **"For You"** feed instantly shifts to prioritize related news.
-- 🤖 **Interactive AI Assistant**: Ask questions directly to any news article, generate instant key takeaways, perform sentiment analysis, or request clear non-technical explanations.
-- 📊 **Executive Daily Brief**: Synthesizes top breaking global headlines into a concise daily brief.
-- 🎨 **Quiet Luxury Design**: Clean, responsive, multi-column masonry typography interface built with custom Vanilla CSS.
+**NewsLens-AI** introduces a modern software engineering architecture that replaces heavy offline model training with a **Real-Time Zero-Shot LLM Reranking & Grounded Intelligence Engine**. Built with a decoupled **Express.js API Backend** and a **Vite + React Frontend**, NewsLens-AI dynamically tracks user interaction telemetry (likes, saves, read duration, AI queries) on-the-fly to score, filter, and provide human-readable explanations (*"Why For You"*) for live news streams.
 
 ---
 
-## 🏗️ System Architecture
+## ✨ Core Features
+
+- 🎯 **Real-Time Zero-Shot Personalization**: Dynamically ranks breaking news candidate pools (0–100% Match) based on live interaction history without pre-trained model weights.
+- 💡 **Explainable AI (XAI)**: Every recommended article features a transparent, human-readable rationale explaining why the story aligns with user interest.
+- ⚡ **Multi-LLM Resilience Engine**: Primary inference using **Google Gemini 2.5 Flash**, with automatic fallback to **Gemini Flash-Lite** and local offline **Ollama (Llama 3 / Mistral)** engines.
+- 📖 **Immersive Dual-Panel Reader View**: Full-screen Apple-inspired modal with multi-paragraph reading mode, grounded Q&A drawer, and interactive AI analysis (Summarize, Explain, Key Points, Sentiment).
+- 🌓 **Obsidian & Titanium Quiet Luxury Design**: Sleek dark/light theme switching with custom hidden scrollbars, micro-animations, and fluid responsive design.
+- 🔄 **Multi-Source News Aggregation**: Ingests and normalizes live news across multiple provider APIs (NewsData.io, GNews, NewsAPI.org, RSS feeds).
+
+---
+
+## 🏗️ Architecture & Component Overview
 
 ```mermaid
 graph TD
-    User([User App / Frontend]) -->|1. Live Actions / Save / Like| DB[(MongoDB)]
-    User -->|2. Request 'For You' Feed| Server[Express Server Recommender]
-    Server -->|3. Query Recent Interactions| DB
-    Server -->|4. Multi-Category Candidate Pooling| NewsAPI[NewsData.io API]
-    NewsAPI -->|Candidate Pool (25+ Articles)| Server
-    Server -->|5. Zero-Shot Rerank + XAI Prompt| Gemini[Google Gemini 1.5 Flash]
-    Gemini -->|Structured JSON (Scores & Reasons)| Server
-    Server -->|6. Personalized Feed with XAI Badges| User
+    subgraph Client ["Client Layer (Vite + React SPA)"]
+        UI[App.jsx / Modern Quiet Luxury UI]
+        Reader[ReaderModal & Custom Hooks]
+        API_Client[services/api.js]
+    end
+
+    subgraph Backend ["Backend Layer (Express.js API)"]
+        Server[server.js / app.js]
+        Routes[Express REST Routes]
+        Controllers[Async Controllers]
+        Services[NewsService / AIService / RecService]
+        Middleware[ErrorHandler & AsyncHandler]
+    end
+
+    subgraph Intelligence ["LLM Inference Engine"]
+        Gemini[Google Gemini API]
+        Ollama[Local Ollama Engine]
+    end
+
+    subgraph Storage ["Data Layer"]
+        DB[(SQLite / Persistence DB)]
+        NewsAPIs[News Provider APIs]
+    end
+
+    UI --> API_Client
+    API_Client --> Routes
+    Routes --> Controllers
+    Controllers --> Services
+    Services --> DB
+    Services --> NewsAPIs
+    Services --> Gemini
+    Gemini -->|Fallback| Ollama
+    Middleware --> Server
 ```
 
 ---
@@ -43,28 +68,48 @@ graph TD
 
 ```
 NewsLens-AI/
-├── frontend/                   # Quiet Luxury Web Client
-│   ├── index.html              # Main HTML markup with tab navigation
-│   ├── style.css               # Design system, tokens, XAI badges, responsive layout
-│   └── script.js               # Client controller, state management, API integration
-│
-├── server/                     # Express Node.js Backend API
+├── client/                     # Vite + React Single-Page Application
 │   ├── src/
-│   │   ├── config/             # DB & API configurations
-│   │   ├── controllers/        # Request handlers (News, AI, Interactions, Recommendations)
-│   │   ├── mappers/            # Data transformation & normalization schema
-│   │   ├── models/             # Mongoose schemas (Interaction, SavedArticle)
-│   │   ├── prompts/            # Prompt engineering templates & XAI rerank prompt
-│   │   ├── providers/          # External client integrations (NewsData, Gemini SDK)
-│   │   ├── routes/             # RESTful API route definitions
-│   │   ├── services/           # Core business logic & Candidate Pooling Engine
-│   │   ├── app.js              # Express app setup & middleware
-│   │   └── server.js           # HTTP Server & MongoDB listener
-│   └── .env.example            # Environment variable template
+│   │   ├── components/         # Component architecture
+│   │   │   ├── ReaderModal/    # Modular Reader Modal sub-components
+│   │   │   │   ├── ReaderActions.jsx
+│   │   │   │   ├── ReaderAISection.jsx
+│   │   │   │   └── ReaderUpNextCard.jsx
+│   │   │   ├── ArticleCard.jsx
+│   │   │   ├── Controls.jsx
+│   │   │   ├── Header.jsx
+│   │   │   ├── ReaderModal.jsx
+│   │   │   ├── StateMessage.jsx
+│   │   │   └── ViewTabs.jsx
+│   │   ├── hooks/             # Custom React Hooks (useReadingTracker)
+│   │   ├── services/          # API Client integration layer (api.js)
+│   │   ├── utils/             # Pure utility functions (markdownFormatter)
+│   │   ├── App.jsx            # Main App Orchestrator
+│   │   └── index.css          # Design Tokens & Quiet Luxury CSS System
+│   ├── package.json
+│   └── vite.config.js
 │
-├── ARCHITECTURE_LLM_RECOMMENDER.md  # Architectural specification & academic novelty
-├── PROJECT_DOCUMENTATION.md         # Full in-depth technical documentation
-└── README.md                        # Master project documentation
+├── server/                     # Node.js + Express API Backend
+│   ├── src/
+│   │   ├── config/             # Environment & service configurations
+│   │   ├── controllers/        # Express route handlers (wrapped in asyncHandler)
+│   │   ├── mappers/            # Article normalization & sanitization
+│   │   ├── middleware/         # Centralized error handling middleware
+│   │   ├── models/             # Database models (SavedArticle, Interaction)
+│   │   ├── prompts/            # Grounded AI prompt engineering templates
+│   │   ├── providers/          # Gemini, Ollama & News provider adapters
+│   │   ├── routes/             # RESTful API endpoints
+│   │   ├── services/           # Core business logic
+│   │   ├── utils/              # Async handler & logging utilities
+│   │   ├── app.js              # Express app instantiation & middleware
+│   │   └── server.js           # Express HTTP listener
+│   └── package.json
+│
+├── package.json                # Root orchestration & scripts
+├── README.md                   # Master Documentation
+├── ARCHITECTURE.md             # System Architecture & Technical Design Specification
+├── API_DOCS.md                 # REST API Documentation
+└── SOFTWARE_ENGINEERING_DOC.md # SRS, Requirements & Testing Matrix
 ```
 
 ---
@@ -73,61 +118,54 @@ NewsLens-AI/
 
 ### Prerequisites
 - **Node.js** (v18.x or higher)
-- **MongoDB** (Local instance running on `mongodb://localhost:27017` or MongoDB Atlas URI)
-- **NewsData.io API Key** ([Get free key](https://newsdata.io/))
+- **npm** (v9.x or higher)
 - **Google Gemini API Key** ([Get free key](https://aistudio.google.com/))
+- **(Optional) Local Ollama** ([Download Ollama](https://ollama.ai/))
 
 ### 1. Environment Setup
-Navigate to the `server/` directory and create your `.env` file from the provided template:
-
+Navigate to `server/` and set up your `.env` configuration:
 ```bash
 cd server
 cp .env.example .env
 ```
 
-Configure your `.env` keys:
+Configure `.env`:
 ```env
 PORT=5000
-MONGODB_URI=mongodb://localhost:27017/newslens
-NEWSDATA_API_KEY=your_actual_newsdata_key
-GEMINI_API_KEY=your_actual_gemini_key
+GEMINI_API_KEY=your_gemini_api_key_here
+NEWSDATA_API_KEY=your_newsdata_api_key_here
+OLLAMA_ENABLED=true
+OLLAMA_MODEL=llama3
 ```
 
 ### 2. Install Dependencies
+Install dependencies from the root directory:
 ```bash
+# Install root, server, and client dependencies
 npm install
+npm install --prefix server
+npm install --prefix client
 ```
 
-### 3. Start the Server
+### 3. Running Development Mode
+Run both client (Vite dev server) and server (Express API) concurrently:
 ```bash
-npm start
-```
-The server will start listening at `http://localhost:5000`.
+# Start Client (Port 5173)
+npm run dev:client
 
-### 4. Access the Application
-Open your browser and navigate to:
-```
-http://localhost:5000
+# Start Server (Port 5000)
+npm run dev:server
 ```
 
----
-
-## 🔌 API Endpoint Summary
-
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/news` | Fetch latest breaking news candidates |
-| `GET` | `/api/news/category/:category` | Fetch news filtered by category |
-| `GET` | `/api/recommendations/:userId` | **LLM Reranked "For You" Feed with XAI** |
-| `POST` | `/api/interactions` | Log real-time user action (`like`, `save`, `read`, `ai_chat`) |
-| `POST` | `/api/saved` | Save article to user reading list |
-| `GET` | `/api/saved/:userId` | Fetch user's saved articles |
-| `POST` | `/api/ai/summarize` | Generate AI summary for an article |
-| `POST` | `/api/ai/explain` | Generate plain-language XAI explanation |
-| `POST` | `/api/ai/chat` | Interactive AI Q&A grounded on article text |
-| `GET` | `/api/ai/daily-brief` | Generate executive daily briefing |
+### 4. Production Build & Execution
+Build the React production bundle:
+```bash
+npm run build:client
+npm run start
+```
+Open your browser at `http://localhost:5000`. Express will serve the built React application with full backend API support.
 
 ---
 
 ## 📄 License & Attribution
-This project is open-source under the MIT License. Developed as an advanced demonstration of Zero-Shot LLM Personalization and Explainable AI (XAI).
+This project is open-source under the MIT License. Developed as an advanced Software Engineering demonstration of Zero-Shot LLM Personalization and Explainable AI (XAI).
