@@ -11,63 +11,66 @@ export const generateContent = async (prompt) => {
   );
 
   let lastError = null;
+  const apiKey = process.env.GEMINI_API_KEY;
 
-  if (process.env.GEMINI_API_KEY) {
-    const ai = new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
-    });
+  if (apiKey && apiKey.trim() !== "") {
+    const ai = new GoogleGenAI({ apiKey });
 
     for (const model of modelsToTry) {
-      const maxRetriesPerModel = 2;
+      const maxRetries = 1;
 
-      for (let attempt = 1; attempt <= maxRetriesPerModel; attempt++) {
+      for (let attempt = 1; attempt <= maxRetries; attempt++) {
         try {
+          console.log(`🌐 [GEMINI TRY] Attempting model "${model}"...`);
           const response = await ai.models.generateContent({
             model,
             contents: prompt,
           });
 
           if (response && response.text) {
+            console.log(`✨ [GEMINI SUCCESS] Response generated using Gemini model "${model}".`);
             return response.text;
           }
         } catch (error) {
           lastError = error;
           const status = error.status || error.code || 500;
+          const errMsg = error.message || "Unknown error";
 
-          // If the model does not exist (404), skip immediately without further retries
-          if (status === 404) {
-            console.warn(`⚠️ Gemini model "${model}" returned 404 (Not Found). Skipping...`);
+          console.warn(
+            `⚠️ [GEMINI FAIL] Model "${model}" failed [Status: ${status} | Reason: ${errMsg}].`
+          );
+
+          // If the model does not exist (404) or key is invalid (400/403), don't retry same model
+          if (status === 404 || status === 400 || status === 403) {
             break;
           }
 
-          console.warn(
-            `⚠️ Gemini model "${model}" (attempt ${attempt}/${maxRetriesPerModel}) failed [${status}: ${error.message}].`
-          );
-
-          if (attempt < maxRetriesPerModel) {
-            await sleep(500 * attempt);
-          } else {
-            console.warn(`⚠️ Exhausted retries for "${model}". Switching to next model...`);
+          if (attempt < maxRetries) {
+            await sleep(300 * attempt);
           }
         }
       }
     }
-    console.error("❌ All Gemini models exhausted:", lastError?.message || lastError);
+    console.warn(
+      `❌ [GEMINI EXHAUSTED] All Gemini models failed: ${lastError?.message || lastError}`
+    );
   } else {
-    console.warn("⚠️ GEMINI_API_KEY is not set. Skipping Gemini models...");
+    console.warn("⚠️ [GEMINI SKIPPED] GEMINI_API_KEY is missing or empty.");
   }
 
   // Fallback to local Ollama instance if enabled
   if (ollamaConfig.enabled) {
     try {
-      console.warn("🔄 Switching to local Ollama fallback engine...");
-      return await generateContentOllama(prompt);
+      console.log(`🦙 [OLLAMA FALLBACK] Switching to local Ollama engine ("${ollamaConfig.model}")...`);
+      const ollamaText = await generateContentOllama(prompt);
+      console.log(`✅ [OLLAMA SUCCESS] Response generated using local Ollama model ("${ollamaConfig.model}").`);
+      return ollamaText;
     } catch (ollamaError) {
-      console.error("❌ Ollama fallback failed:", ollamaError.message);
+      console.error(`❌ [OLLAMA FAIL] Ollama engine failed: ${ollamaError.message}`);
     }
   }
 
   throw new Error(
-    `AI generation failed across all Gemini models and local Ollama fallback: ${lastError?.message || "All providers unreachable"}`
+    `AI generation failed across all Gemini models and local Ollama fallback: ${lastError?.message || "All AI engines unreachable"}`
   );
-};
+};
