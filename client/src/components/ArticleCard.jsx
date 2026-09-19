@@ -135,7 +135,13 @@ export default function ArticleCard({
         if (onOpenModal) onOpenModal(index);
     };
 
+    const handleReadLinkClick = (e) => {
+        e.stopPropagation();
+        sendInteraction(articleId, 'click');
+    };
+
     return (
+
         <div
             ref={cardRef}
             className={`card ${isChatOpen ? 'chat-open' : ''} ${!hasValidImage ? 'no-image' : ''}`}
