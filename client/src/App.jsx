@@ -4,6 +4,7 @@ import ViewTabs from './components/ViewTabs';
 import Controls from './components/Controls';
 import AINote from './components/AINote';
 import ArticleCard from './components/ArticleCard';
+import ReaderModal from './components/ReaderModal';
 import StateMessage from './components/StateMessage';
 import {
     fetchNews,
@@ -30,6 +31,10 @@ export default function App() {
     const [error, setError] = useState(null);
 
     const [aiContent, setAiContent] = useState(null);
+
+    // Modal state for Immersive Reader View
+    const [modalIndex, setModalIndex] = useState(-1);
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
     // Initial load: fetch saved articles ID map
     const loadSavedArticlesList = useCallback(async () => {
@@ -191,6 +196,17 @@ export default function App() {
                 ? recommendations
                 : savedArticles;
 
+    const handleModalNavigate = (direction) => {
+        if (!activeArticles || activeArticles.length === 0) return;
+        let nextIndex = modalIndex + direction;
+        if (nextIndex < 0) nextIndex = activeArticles.length - 1;
+        if (nextIndex >= activeArticles.length) nextIndex = 0;
+        setModalIndex(nextIndex);
+    };
+
+    const currentModalArticle = activeArticles[modalIndex] || null;
+    const currentModalArticleId = currentModalArticle ? getArticleId(currentModalArticle) : null;
+
     return (
         <div>
             <Header />
@@ -242,15 +258,32 @@ export default function App() {
                                 <ArticleCard
                                     key={id}
                                     article={article}
+                                    index={idx}
                                     isSaved={savedArticleIds.has(id)}
                                     onSaveToggle={handleSaveToggle}
                                     onShowAI={(text) => setAiContent(text)}
                                     currentView={currentView}
+                                    onOpenModal={(i) => {
+                                        setModalIndex(i);
+                                        setIsModalOpen(true);
+                                    }}
                                 />
                             );
                         })}
                     </section>
                 )}
+
+                {/* Immersive Reader Modal */}
+                <ReaderModal
+                    article={currentModalArticle}
+                    index={modalIndex}
+                    total={activeArticles.length}
+                    isOpen={isModalOpen}
+                    onClose={() => setIsModalOpen(false)}
+                    onNavigate={handleModalNavigate}
+                    isSaved={currentModalArticleId ? savedArticleIds.has(currentModalArticleId) : false}
+                    onSaveToggle={handleSaveToggle}
+                />
             </main>
         </div>
     );

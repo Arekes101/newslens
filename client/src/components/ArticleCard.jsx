@@ -11,11 +11,14 @@ import {
 
 export default function ArticleCard({
     article,
+    index,
     isSaved,
     onSaveToggle,
     onShowAI,
-    currentView
+    currentView,
+    onOpenModal
 }) {
+
     const cardRef = useRef(null);
     const articleId = getArticleId(article);
 
@@ -127,8 +130,9 @@ export default function ArticleCard({
         }
     };
 
-    const handleReadLinkClick = () => {
-        sendInteraction(articleId, 'click');
+    const handleCardClick = (e) => {
+        if (e.target.closest('button, a, input, form')) return;
+        if (onOpenModal) onOpenModal(index);
     };
 
     return (
@@ -136,7 +140,9 @@ export default function ArticleCard({
             ref={cardRef}
             className={`card ${isChatOpen ? 'chat-open' : ''} ${!hasValidImage ? 'no-image' : ''}`}
             data-article-id={articleId}
+            onClick={handleCardClick}
         >
+
             {hasValidImage && (
                 <div className="card-img-wrapper">
                     <img

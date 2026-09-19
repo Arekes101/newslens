@@ -114,8 +114,19 @@
 
     </div>
 
-    <script src="script.js"></script>
+    <!-- Immersive Focused Card Reader Modal -->
+    <div id="readerModal" class="reader-modal-overlay hidden">
+        <button id="readerPrevBtn" class="reader-nav-btn prev-btn" title="Previous story (Left Arrow)">‹</button>
+        <button id="readerNextBtn" class="reader-nav-btn next-btn" title="Next story (Right Arrow)">›</button>
 
+        <div id="readerModalCard" class="reader-modal-card">
+            <button id="readerCloseBtn" class="reader-close-btn" title="Close (Esc)">&times;</button>
+            <div id="readerModalBody" class="reader-modal-body"></div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
 </body>
+
 
 </html>
