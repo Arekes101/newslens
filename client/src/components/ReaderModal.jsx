@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     getArticleId,
     sendInteraction,
@@ -65,7 +65,7 @@ export default function ReaderModal({
 
     if (!isOpen || !article) return null;
 
-    const articleText = `Title:\n${article.title}\n\nDescription:\n${article.description || ''}`;
+    const articleText = `Title:\n${article.title || ''}\n\nDescription:\n${article.description || ''}`;
 
     const handleAIAction = async (actionFn, interactionEvent) => {
         try {
@@ -119,6 +119,7 @@ export default function ReaderModal({
     };
 
     const hasValidImage =
+        article &&
         article.image &&
         typeof article.image === 'string' &&
         article.image.trim() !== '' &&

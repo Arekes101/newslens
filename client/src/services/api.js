@@ -162,5 +162,7 @@ export async function aiDailyBrief(articles) {
  * Helper to extract unique Article ID
  */
 export function getArticleId(article) {
+    if (!article) return null;
     return article.articleId || article.id || article._id || article.url || article.title || null;
 }
+
