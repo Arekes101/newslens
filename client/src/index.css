@@ -488,12 +488,27 @@ body {
     margin-bottom: 22px;
     display: inline-block;
     width: 100%;
-    transition: border-color .2s ease, box-shadow .2s ease;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+    transform-origin: center center;
+    position: relative;
 }
 
-.card:hover {
-    border-color: var(--border);
-    box-shadow: var(--shadow-md);
+.card:nth-child(odd):hover {
+    transform: translateY(-5px) rotate(-0.4deg) scale(1.008);
+    border-color: var(--accent);
+    box-shadow: 0 12px 28px rgba(20, 20, 20, 0.08);
+}
+
+.card:nth-child(even):hover {
+    transform: translateY(-5px) rotate(0.4deg) scale(1.008);
+    border-color: var(--accent);
+    box-shadow: 0 12px 28px rgba(20, 20, 20, 0.08);
+}
+
+.card-img-wrapper {
+    width: 100%;
+    overflow: hidden;
+    background: var(--border-soft);
 }
 
 .card img {
@@ -502,11 +517,25 @@ body {
     aspect-ratio: 16/10;
     object-fit: cover;
     display: block;
+    transition: transform 0.35s ease;
+}
+
+.card:hover img {
+    transform: scale(1.03);
+}
+
+.card.no-image {
+    border-top: 3.5px solid var(--accent);
+}
+
+.card.no-image .card-content {
+    padding-top: 22px;
 }
 
 .card-content {
     padding: 18px 20px 20px;
 }
+
 
 .match-badge {
     display: inline-flex;

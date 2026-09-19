@@ -442,9 +442,19 @@ function buildCard(article) {
         card.dataset.articleId = articleId;
     }
 
-    const image = article.image
-        ? article.image
-        : "https://placehold.co/600x350?text=No+Image";
+    const hasValidImage = article.image &&
+        typeof article.image === "string" &&
+        article.image.trim() !== "" &&
+        !article.image.includes("placehold.co") &&
+        !article.image.includes("placeholder");
+
+    if (!hasValidImage) {
+        card.classList.add("no-image");
+    }
+
+    const imageHtml = hasValidImage
+        ? `<div class="card-img-wrapper"><img src="${article.image}" alt="news" onerror="this.onerror=null; this.closest('.card-img-wrapper').style.display='none'; this.closest('.card').classList.add('no-image');"></div>`
+        : "";
 
     const hasUrl = !!article.url;
 
@@ -458,9 +468,10 @@ function buildCard(article) {
 
     card.innerHTML = `
 
-        <img src="${image}" alt="news">
+        ${imageHtml}
 
         <div class="card-content">
+
 
             ${matchBadgeHtml}
 

@@ -23,6 +23,15 @@ export default function ArticleCard({
     const [isChatOpen, setIsChatOpen] = useState(false);
     const [question, setQuestion] = useState('');
     const [isLoadingAI, setIsLoadingAI] = useState(false);
+    const [imgError, setImgError] = useState(false);
+
+    const hasValidImage =
+        article.image &&
+        typeof article.image === 'string' &&
+        article.image.trim() !== '' &&
+        !article.image.includes('placehold.co') &&
+        !article.image.includes('placeholder') &&
+        !imgError;
 
     // View & Read Duration Intersection Observer
     useEffect(() => {
@@ -122,17 +131,24 @@ export default function ArticleCard({
         sendInteraction(articleId, 'click');
     };
 
-    const imageUrl = article.image || 'https://placehold.co/600x350?text=No+Image';
-
     return (
         <div
             ref={cardRef}
-            className={`card ${isChatOpen ? 'chat-open' : ''}`}
+            className={`card ${isChatOpen ? 'chat-open' : ''} ${!hasValidImage ? 'no-image' : ''}`}
             data-article-id={articleId}
         >
-            <img src={imageUrl} alt="news" />
+            {hasValidImage && (
+                <div className="card-img-wrapper">
+                    <img
+                        src={article.image}
+                        alt="news"
+                        onError={() => setImgError(true)}
+                    />
+                </div>
+            )}
 
             <div className="card-content">
+
                 {typeof article.score === 'number' && (
                     <div className="match-badge">
                         🎯 {article.score}% Semantic Match
