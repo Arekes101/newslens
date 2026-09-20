@@ -83,7 +83,10 @@ export const getPersonalizedRecommendations = async (userId = "demo-user") => {
                 score: Math.min(99, Math.max(50, Math.round(article.rlScore * 20))), // Normalized score out of 100
                 aiReason: combinedReason,
             };
+        });
+
         // Terminal Logging
+
         console.log("\n==============================================================");
 
         console.log(`🎮 RL BANDIT RECOMMENDER STATE & PROFILES (User: "${userId}")`);
