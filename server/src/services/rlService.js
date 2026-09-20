@@ -185,14 +185,15 @@ export const rankArticlesWithRL = (userId = "demo-user", articles = []) => {
   return scored.map((art, idx) => {
     let rlReason = "";
     if (art.isExploration) {
-      rlReason = `Recommended to explore your growing interest in ${art.category || "new topics"}.`;
+      rlReason = `Recommended to explore your interest in ${art.category || "new topics"}.`;
     } else if (art.catWeight >= 2.5) {
       rlReason = `Recommended because you spent deep reading time on ${art.category || "this topic"} articles and gave positive feedback.`;
     } else if (art.catWeight <= 0.5) {
       rlReason = `Ranked lower due to recent fast skips in ${art.category || "this topic"}.`;
     } else {
-      rlReason = `Matches your overall reading habits in ${art.category || "this topic"}.`;
+      rlReason = `Matches your reading habits in ${art.category || "this topic"}.`;
     }
+
 
 
     return {

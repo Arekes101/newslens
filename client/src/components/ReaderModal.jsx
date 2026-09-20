@@ -261,7 +261,8 @@ export default function ReaderModal({
                   onClick={() => sendInteraction(articleId, 'read', 0, article?.category)}
 
                 >
-                  Read Full Article on Source ↗
+                  Read Full Article on Source
+
                 </a>
               )}
 

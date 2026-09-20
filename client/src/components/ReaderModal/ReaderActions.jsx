@@ -35,7 +35,7 @@ export default function ReaderActions({
         Ask AI
       </button>
       <button className={`likeBtn ${isLiked ? 'active' : ''}`} onClick={onLike}>
-        {isLiked ? '♥ Liked' : '♡ Like'}
+        {isLiked ? 'Liked' : 'Like'}
       </button>
       <button
         className={`dislikeBtn ${isDisliked ? 'active' : ''}`}
@@ -51,15 +51,16 @@ export default function ReaderActions({
           transition: 'all 0.2s ease'
         }}
       >
-        {isDisliked ? '👎 Disliked' : '👎 Dislike'}
+        {isDisliked ? 'Disliked' : 'Dislike'}
       </button>
       <button className={`saveBtn ${isSaved ? 'active' : ''}`} onClick={() => onSaveToggle(article)}>
-        {isSaved ? '★ Saved' : '☆ Save'}
+        {isSaved ? 'Saved' : 'Save'}
       </button>
       <button className="shareBtn" onClick={onShare}>
-        ↗ Share
+        Share
       </button>
     </div>
+
   );
 }
 

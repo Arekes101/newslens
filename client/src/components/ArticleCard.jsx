@@ -97,25 +97,6 @@ export default function ArticleCard({
             )}
 
             <div className="card-content">
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
-                    {typeof article.score === 'number' && (
-                        <div className="match-badge">
-                            {article.score}% Match
-                        </div>
-                    )}
-                    {article.rlRank === 1 && (
-                        <div className="match-badge" style={{ background: 'linear-gradient(135deg, #6366f1 0%, #a855f7 100%)', color: '#ffffff' }}>
-                            🔥 #1 Top Pick
-                        </div>
-                    )}
-                    {article.rlRank > 1 && article.rlRank <= 3 && (
-                        <div className="match-badge" style={{ background: 'rgba(99, 102, 241, 0.15)', color: '#818cf8', border: '1px solid rgba(99, 102, 241, 0.3)' }}>
-                            ✨ Recommended
-                        </div>
-                    )}
-                </div>
-
-
                 <div className="meta">
                     <span>{article.source || ''}</span>
                     <span>{article.publishedAt || ''}</span>
@@ -149,7 +130,7 @@ export default function ArticleCard({
                         className={`likeBtn ${isLiked ? 'active' : ''}`}
                         onClick={handleLike}
                     >
-                        {isLiked ? '♥ Liked' : '♡ Like'}
+                        {isLiked ? 'Liked' : 'Like'}
                     </button>
 
                     <button
@@ -166,20 +147,21 @@ export default function ArticleCard({
                             transition: 'all 0.2s ease'
                         }}
                     >
-                        {isDisliked ? '👎 Disliked' : '👎 Dislike'}
+                        {isDisliked ? 'Disliked' : 'Dislike'}
                     </button>
 
                     <button
                         className={`saveBtn ${isSaved ? 'active' : ''}`}
                         onClick={handleSave}
                     >
-                        {isSaved ? '★ Saved' : '☆ Save'}
+                        {isSaved ? 'Saved' : 'Save'}
                     </button>
 
                     <button className="shareBtn" onClick={handleShare}>
-                        ↗ Share
+                        Share
                     </button>
                 </div>
+
 
             </div>
         </div>

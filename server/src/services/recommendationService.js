@@ -74,16 +74,24 @@ export const getPersonalizedRecommendations = async (userId = "demo-user") => {
             
             // Grounded XAI Reason: combine RL Bandit reason with LLM explanation
             const llmReason = evalItem && evalItem.reason ? evalItem.reason : "";
-            const combinedReason = llmReason
+            let combinedReason = llmReason
                 ? `${article.rlReason} ${llmReason}`
                 : article.rlReason;
 
+            // Strip any accidental emojis or percentages from XAI text
+            combinedReason = combinedReason
+                .replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '')
+                .replace(/\(\+\d+(\.\d+)?\)/g, '')
+                .replace(/\d+%/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+
             return {
                 ...article,
-                score: Math.min(99, Math.max(50, Math.round(article.rlScore * 20))), // Normalized score out of 100
                 aiReason: combinedReason,
             };
         });
+
 
         // Terminal Logging
 
