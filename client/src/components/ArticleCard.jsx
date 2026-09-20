@@ -153,7 +153,7 @@ export default function ArticleCard({
                     </button>
                 </div>
 
-                {article.category && (
+                {currentView === 'forYou' && article.category && (
                     <div style={{
                         marginTop: '12px',
                         fontSize: '11px',
