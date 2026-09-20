@@ -28,9 +28,17 @@ const KEYWORD_MAP = {
     "climate", "ocean", "energy", "fusion", "laboratory", "lab", "experiment",
     "discovery", "astronomy", "telescope", "gene", "genetics", "species"
   ],
+  health: [
+    "health", "medical", "disease", "flu", "virus", "cancer", "vaccine", "doctor",
+    "hospital", "medicine", "who", "patient", "treatment", "pharma", "pandemic"
+  ],
+  politics: [
+    "politics", "political", "president", "presidential", "election", "debate",
+    "congress", "senate", "parliament", "government", "policy", "vote", "voter", "candidate", "candidates"
+  ],
   world: [
-    "world", "global", "international", "summit", "diplomacy", "diplomatic",
-    "treaty", "united nations", "un", "border", "foreign", "geopolitics"
+    "world news", "global news", "international", "summit", "diplomacy", "diplomatic",
+    "treaty", "united nations", "border", "geopolitics"
   ]
 };
 
