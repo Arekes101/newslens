@@ -2,8 +2,9 @@ import Interaction from "../models/interactionModel.js";
 import SavedArticle from "../models/savedArticleModel.js";
 import { fetchAggregatedCandidates } from "./multiSourceService.js";
 import { rankAndExplainCandidates } from "./aiService.js";
+import { rankArticlesWithRL, getUserQTable } from "./rlService.js";
 
-export const getPersonalizedRecommendations = async (userId) => {
+export const getPersonalizedRecommendations = async (userId = "demo-user") => {
     try {
         // 1. Fetch user's recent interactions & saved articles
         const recentInteractions = await Interaction.find({ userId })
@@ -23,7 +24,7 @@ export const getPersonalizedRecommendations = async (userId) => {
             ...recentInteractions.map((i) => ({ title: i.articleId, category: i.event })),
         ].slice(0, 10);
 
-        // 2. Multi-Category Candidate Pooling across All Active News Providers (NewsData, RSS Feeds, GNews, NewsAPI)
+        // 2. Multi-Category Candidate Pooling across All Active News Providers
         const categories = ["technology", "business", "sports", "science", "world"];
         const candidatePromises = categories.map((cat) =>
             fetchAggregatedCandidates({ category: cat }).catch(() => [])
@@ -48,50 +49,48 @@ export const getPersonalizedRecommendations = async (userId) => {
             return [];
         }
 
-        // 4. Zero-Shot LLM Reranking & XAI Generation via Gemini (with Ollama Fallback)
-        const evaluations = await rankAndExplainCandidates(candidatePool, userInteractions);
+        // 4. Rank Candidates via Contextual Multi-Armed Bandit (RL Engine)
+        const rlRankedArticles = rankArticlesWithRL(userId, candidatePool);
 
-        // 5. Merge scores and explanations
-        const scoredCandidates = candidatePool.map((article, idx) => {
-            const evalItem = evaluations.find((e) => e.index === idx);
+        // 5. Grounded LLM XAI Generation via Gemini (with Ollama Fallback)
+        const evaluations = await rankAndExplainCandidates(rlRankedArticles, userInteractions).catch(() => []);
+
+        // 6. Merge RL Scores and XAI Explanations
+        const finalResults = rlRankedArticles.map((article, idx) => {
+            const evalItem = Array.isArray(evaluations) ? evaluations.find((e) => e.index === idx) : null;
+            
+            // Grounded XAI Reason: combine RL Bandit reason with LLM explanation
+            const llmReason = evalItem && evalItem.reason ? evalItem.reason : "";
+            const combinedReason = llmReason
+                ? `${article.rlReason} ${llmReason}`
+                : article.rlReason;
+
             return {
                 ...article,
-                score: evalItem && typeof evalItem.score === "number" ? evalItem.score : 70,
-                aiReason:
-                    evalItem && evalItem.reason
-                        ? evalItem.reason
-                        : "Recommended based on overall popular interest.",
+                score: Math.min(99, Math.max(50, Math.round(article.rlScore * 20))), // Normalized score out of 100
+                aiReason: combinedReason,
             };
         });
 
-        // 6. Filter score >= 60 & sort high to low
-        const filtered = scoredCandidates
-            .filter((art) => art.score >= 60)
-            .sort((a, b) => b.score - a.score);
-
-        const finalResults = filtered.length > 0 ? filtered : candidatePool.slice(0, 10);
+        const userQState = getUserQTable(userId);
 
         // Terminal Logging
         console.log("\n==============================================================");
-        console.log(`🎯 REAL-TIME USER INTEREST PROFILE & HISTORY (User: "${userId}")`);
+        console.log(`🎮 RL BANDIT RECOMMENDER STATE & PROFILES (User: "${userId}")`);
         console.log("--------------------------------------------------------------");
-        if (savedArticles.length > 0) {
-            console.log(`📌 Saved Articles (${savedArticles.length}):`);
-            savedArticles.forEach((s, idx) => console.log(`   ${idx + 1}. "${s.title}"`));
-        }
-        if (recentInteractions.length > 0) {
-            console.log(`📌 Recent Interactions (${recentInteractions.length}):`);
-            recentInteractions.forEach((i, idx) => console.log(`   ${idx + 1}. Event: [${i.event}] | Article: "${i.articleId}"`));
-        }
-        if (savedArticles.length === 0 && recentInteractions.length === 0) {
-            console.log("ℹ️ No interaction history recorded yet. Using cold-start defaults.");
+        console.log("📊 Active RL Category Weights (Q-Table):");
+        Object.entries(userQState.weights).forEach(([cat, weight]) => {
+            console.log(`   • ${cat.padEnd(14)} : Q-Weight = ${weight.toFixed(2)}`);
+        });
+        if (userQState.recentDwellCategory) {
+            console.log(`⏱️ Last Dwell Signal: ${userQState.lastDwellDuration}s inside [${userQState.recentDwellCategory}]`);
         }
 
-        console.log("\n🤖 MULTI-PROVIDER AI RERANKED & SCORED RECOMMENDATIONS:");
+        console.log("\n🤖 RL BANDIT RERANKED & GROUNDED RECOMMENDATIONS:");
         console.log("--------------------------------------------------------------");
         finalResults.slice(0, 5).forEach((art, idx) => {
-            console.log(`   ${idx + 1}. [${art.score}% Match | Source: ${art.source}] "${art.title}"`);
-            console.log(`      💡 Why: ${art.aiReason}`);
+            console.log(`   ${idx + 1}. [RL Score: +${art.rlScore} | Rank #${art.rlRank} | Source: ${art.source}] "${art.title}"`);
+            console.log(`      💡 ${art.aiReason}`);
         });
         console.log("==============================================================\n");
 
@@ -101,3 +100,4 @@ export const getPersonalizedRecommendations = async (userId) => {
         throw error;
     }
 };
+

@@ -85,11 +85,18 @@ export default function ArticleCard({
             )}
 
             <div className="card-content">
-                {typeof article.score === 'number' && (
-                    <div className="match-badge">
-                        {article.score}% Match
-                    </div>
-                )}
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                    {typeof article.score === 'number' && (
+                        <div className="match-badge">
+                            {article.score}% Match
+                        </div>
+                    )}
+                    {typeof article.rlScore === 'number' && (
+                        <div className="match-badge" style={{ background: 'linear-gradient(135deg, #6366f1 0%, #a855f7 100%)', color: '#ffffff' }}>
+                            🎮 RL Q-Score: {article.rlScore > 0 ? `+${article.rlScore}` : article.rlScore}
+                        </div>
+                    )}
+                </div>
 
                 <div className="meta">
                     <span>{article.source || ''}</span>
