@@ -3,6 +3,7 @@ import { fetchRssNews } from "../providers/rssProvider.js";
 import { fetchGNews } from "../providers/gnewsProvider.js";
 import { fetchNewsApiOrg } from "../providers/newsApiOrgProvider.js";
 import { mapArticle } from "../mappers/articleMapper.js";
+import { detectCategory } from "../utils/categoryDetector.js";
 
 const normalizeTitle = (title) => {
   if (!title) return "";
@@ -51,6 +52,7 @@ export const fetchAggregatedCandidates = async ({
 
   for (const raw of rawArticles) {
     const mapped = mapArticle(raw);
+    mapped.category = detectCategory(mapped.title, mapped.description, mapped.category || category);
     const normTitle = normalizeTitle(mapped.title);
 
     if (mapped.url && seenUrls.has(mapped.url)) continue;
@@ -61,6 +63,7 @@ export const fetchAggregatedCandidates = async ({
 
     aggregatedCandidates.push(mapped);
   }
+
 
   console.log(
     `📡 Multi-Provider Aggregator: Pooled ${aggregatedCandidates.length} unique articles across active feeds [Category: "${category}"]`

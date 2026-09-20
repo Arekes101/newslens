@@ -4,6 +4,8 @@
  * epsilon-greedy exploration, and RL-grounded XAI reasoning.
  */
 
+import { detectCategory } from "../utils/categoryDetector.js";
+
 // In-memory Q-Table store for user sessions (persisted dynamically during app execution)
 // Structure: userId -> { weights: { [category]: number }, interactionCount: number, history: Array }
 const userQTables = new Map();
@@ -74,7 +76,7 @@ export const processRLTelemetry = ({
   event,
   duration = 0,
 }) => {
-  const normCategory = (category || "general").toLowerCase();
+  const normCategory = detectCategory("", "", category);
   const qState = getUserQTable(userId);
   const reward = calculateReward(event, duration);
 
@@ -124,8 +126,8 @@ export const rankArticlesWithRL = (userId = "demo-user", articles = []) => {
 
   // 1. Calculate Q-Score for each candidate article
   const scored = articles.map((art) => {
-    const normCat = (art.category || "general").toLowerCase();
-    const catWeight = weights[normCat] !== undefined ? weights[normCat] : 1.0;
+    const normCat = detectCategory(art.title, art.description, art.category);
+    const catWeight = weights[normCat] !== undefined ? weights[normCat] : (weights["general"] || 1.0);
     
     // Recency decay factor (articles published recently get higher weight)
     const pubTime = art.publishedAt ? new Date(art.publishedAt).getTime() : Date.now();
@@ -137,11 +139,13 @@ export const rankArticlesWithRL = (userId = "demo-user", articles = []) => {
 
     return {
       ...art,
+      category: normCat,
       qScore: Number(qScore.toFixed(2)),
       catWeight: Number(catWeight.toFixed(2)),
       isExploration: false,
     };
   });
+
 
   // 2. Sort candidates by Q-Score descending
   scored.sort((a, b) => b.qScore - a.qScore);
