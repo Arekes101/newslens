@@ -29,6 +29,7 @@ export default function ReaderModal({
   const [aiOutput, setAiOutput] = useState(null);
   const [isLoadingAI, setIsLoadingAI] = useState(false);
   const [isLiked, setIsLiked] = useState(false);
+  const [isDisliked, setIsDisliked] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [question, setQuestion] = useState('');
   const [imgError, setImgError] = useState(false);
@@ -43,6 +44,7 @@ export default function ReaderModal({
     setAiOutput(null);
     setIsLoadingAI(false);
     setIsLiked(false);
+    setIsDisliked(false);
     setIsChatOpen(false);
     setQuestion('');
     setImgError(false);
@@ -84,8 +86,6 @@ export default function ReaderModal({
     }
   };
 
-  const [isDisliked, setIsDisliked] = useState(false);
-
   const handleLike = () => {
     setIsLiked(true);
     setIsDisliked(false);
@@ -97,6 +97,7 @@ export default function ReaderModal({
     setIsLiked(false);
     sendInteraction(articleId, 'dislike', 0, article?.category);
   };
+
 
 
   const handleShare = async () => {
