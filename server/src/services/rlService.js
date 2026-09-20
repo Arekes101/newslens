@@ -86,8 +86,15 @@ export const processRLTelemetry = ({
   }
 
   const oldWeight = qState.weights[normCategory];
+
+  // For low-signal 'view' events (card impressions), do not decay high weights (if oldWeight >= reward)
+  if (event === "view" && oldWeight >= reward) {
+    return qState;
+  }
+
   // Q-Learning Update Rule: W_cat = W_cat + alpha * (Reward - W_cat)
   const newWeight = Math.max(0.1, oldWeight + ALPHA * (reward - oldWeight));
+
 
   qState.weights[normCategory] = Number(newWeight.toFixed(3));
   qState.interactionCount += 1;
