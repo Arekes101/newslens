@@ -53,19 +53,22 @@ export const calculateReward = (event, duration = 0) => {
       return 10.0; // Maximum positive intent
     case "like":
       return 8.0; // High positive intent
+    case "dislike":
+      return -8.0; // Strong explicit negative intent!
     case "read":
       return 5.0; // Outbound source read
     case "modal_dwell":
-      if (duration >= 15) return 4.0; // Deep read
-      if (duration >= 5) return 2.0; // Moderate read
+      if (duration >= 15) return 5.0; // Deep read
+      if (duration >= 5) return 3.0; // Moderate read
       if (duration >= 2) return 1.0; // Glance
-      return -3.0; // Fast skip (<2s) -> Negative reward penalty!
+      return -4.0; // Fast skip (<2s) -> Strong penalty!
     case "view":
       return 0.2; // Card impression
     default:
       return 0.0;
   }
 };
+
 
 /**
  * Update RL Q-Table upon receiving telemetry event

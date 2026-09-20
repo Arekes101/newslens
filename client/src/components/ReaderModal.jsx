@@ -84,10 +84,20 @@ export default function ReaderModal({
     }
   };
 
+  const [isDisliked, setIsDisliked] = useState(false);
+
   const handleLike = () => {
     setIsLiked(true);
+    setIsDisliked(false);
     sendInteraction(articleId, 'like', 0, article?.category);
   };
+
+  const handleDislike = () => {
+    setIsDisliked(true);
+    setIsLiked(false);
+    sendInteraction(articleId, 'dislike', 0, article?.category);
+  };
+
 
   const handleShare = async () => {
     sendInteraction(articleId, 'share', 0, article?.category);
@@ -257,6 +267,7 @@ export default function ReaderModal({
               <ReaderActions
                 isLoadingAI={isLoadingAI}
                 isLiked={isLiked}
+                isDisliked={isDisliked}
                 isSaved={isSaved}
                 isChatOpen={isChatOpen}
                 onSummarize={() => handleAIAction((t) => aiSummarize(t), 'ai_summary')}
@@ -265,10 +276,12 @@ export default function ReaderModal({
                 onSentiment={() => handleAIAction((t) => aiSentiment(t))}
                 onToggleChat={() => setIsChatOpen(!isChatOpen)}
                 onLike={handleLike}
+                onDislike={handleDislike}
                 onSaveToggle={onSaveToggle}
                 onShare={handleShare}
                 article={article}
               />
+
 
               <form className={`chat-box reader-chat-drawer ${isChatOpen ? 'open' : ''}`} onSubmit={handleChatSubmit}>
                 <input

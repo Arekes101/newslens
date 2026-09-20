@@ -24,9 +24,21 @@ export const getPersonalizedRecommendations = async (userId = "demo-user") => {
             ...recentInteractions.map((i) => ({ title: i.articleId, category: i.event })),
         ].slice(0, 10);
 
-        // 2. Multi-Category Candidate Pooling across All Active News Providers
-        const categories = ["technology", "business", "sports", "science", "world"];
-        const candidatePromises = categories.map((cat) =>
+        // 2. Fetch User RL Q-Table & Extract Top 2-3 Categories
+        const userQState = getUserQTable(userId);
+        const sortedRLCategories = Object.entries(userQState.weights)
+            .filter(([cat]) => cat !== "top" && cat !== "general")
+            .sort((a, b) => b[1] - a[1]);
+
+        // Prioritize top 3 RL categories (e.g., sports if weight = 2.61)
+        const topCategories = sortedRLCategories.slice(0, 3).map(([cat]) => cat);
+        const fallbackCategories = ["technology", "business", "sports", "science", "world"];
+        const poolCategories = Array.from(new Set([...topCategories, ...fallbackCategories]));
+
+        console.log(`🎯 [RL RECOMMENDER POOLING] Top RL Categories for User "${userId}":`, topCategories);
+
+        // Fetch candidate news pool weighted heavily by top RL categories
+        const candidatePromises = poolCategories.map((cat) =>
             fetchAggregatedCandidates({ category: cat }).catch(() => [])
         );
 
@@ -42,12 +54,13 @@ export const getPersonalizedRecommendations = async (userId = "demo-user") => {
                 seenIds.add(article.id);
                 candidatePool.push(article);
             }
-            if (candidatePool.length >= 30) break;
+            if (candidatePool.length >= 45) break;
         }
 
         if (candidatePool.length === 0) {
             return [];
         }
+
 
         // 4. Rank Candidates via Contextual Multi-Armed Bandit (RL Engine)
         const rlRankedArticles = rankArticlesWithRL(userId, candidatePool);

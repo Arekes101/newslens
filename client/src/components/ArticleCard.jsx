@@ -18,6 +18,8 @@ export default function ArticleCard({
     const [isLiked, setIsLiked] = useState(false);
     const [imgError, setImgError] = useState(false);
 
+    const [isDisliked, setIsDisliked] = useState(false);
+
     const hasValidImage =
         article.image &&
         typeof article.image === 'string' &&
@@ -29,10 +31,19 @@ export default function ArticleCard({
     const handleLike = (e) => {
         e.stopPropagation();
         setIsLiked(true);
+        setIsDisliked(false);
         sendInteraction(articleId, 'like', 0, article.category);
     };
 
+    const handleDislike = (e) => {
+        e.stopPropagation();
+        setIsDisliked(true);
+        setIsLiked(false);
+        sendInteraction(articleId, 'dislike', 0, article.category);
+    };
+
     const handleSave = (e) => {
+
         e.stopPropagation();
         onSaveToggle(article);
     };
@@ -136,6 +147,23 @@ export default function ArticleCard({
                     </button>
 
                     <button
+                        className={`dislikeBtn ${isDisliked ? 'active' : ''}`}
+                        onClick={handleDislike}
+                        style={{
+                            background: isDisliked ? '#ef4444' : 'rgba(255,255,255,0.05)',
+                            color: isDisliked ? '#ffffff' : '#94a3b8',
+                            border: '1px solid rgba(255,255,255,0.1)',
+                            borderRadius: '8px',
+                            padding: '6px 12px',
+                            cursor: 'pointer',
+                            fontSize: '13px',
+                            transition: 'all 0.2s ease'
+                        }}
+                    >
+                        {isDisliked ? '👎 Disliked' : '👎 Dislike'}
+                    </button>
+
+                    <button
                         className={`saveBtn ${isSaved ? 'active' : ''}`}
                         onClick={handleSave}
                     >
@@ -146,6 +174,7 @@ export default function ArticleCard({
                         ↗ Share
                     </button>
                 </div>
+
             </div>
         </div>
     );

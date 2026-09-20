@@ -24,7 +24,9 @@ const interactionSchema = new mongoose.Schema(
         "modal_dwell",
         "like",
         "save",
+        "dislike",
         "share",
+
         "ai_summary",
         "ai_chat",
       ],
