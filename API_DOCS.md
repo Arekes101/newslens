@@ -1,4 +1,4 @@
-# REST API Reference Documentation
+# REST API Reference Documentation: NewsLens-AI
 
 Base URL: `http://localhost:5000/api`
 
@@ -10,7 +10,7 @@ Base URL: `http://localhost:5000/api`
 - **HTTP Method**: `GET`
 - **Endpoint**: `/api/news`
 - **Query Parameters**:
-  - `category` (optional, string): Filter news category (`technology`, `business`, `sports`, `health`, `science`, `world`).
+  - `category` (optional, string): Filter news category (`technology`, `business`, `sports`, `health`, `science`, `world`, `entertainment`, `politics`).
   - `page` (optional, string): Pagination cursor token.
 
 #### Sample Response (`200 OK`)
@@ -19,12 +19,13 @@ Base URL: `http://localhost:5000/api`
   "success": true,
   "articles": [
     {
-      "articleId": "news_12345",
+      "id": "news_12345",
       "title": "NASA Unveils New Deep Space Telescope Array",
       "description": "Astronomers discover unprecedented atmospheric details on distant exoplanets.",
       "image": "https://images.example.com/nasa.jpg",
       "url": "https://example.com/nasa-telescope",
       "source": "TechCrunch",
+      "category": "science",
       "publishedAt": "2026-09-19T20:00:00Z"
     }
   ],
@@ -41,20 +42,11 @@ Base URL: `http://localhost:5000/api`
   - `q` (**required**, string): Search keyword query.
   - `page` (optional, string): Pagination token.
 
-#### Sample Response (`200 OK`)
-```json
-{
-  "success": true,
-  "articles": [ ... ],
-  "nextPage": "next_page_token"
-}
-```
-
 ---
 
 ## 2. Personalization & Recommendation Endpoints (`/api/recommendations`)
 
-### 2.1. Fetch Zero-Shot LLM Personalized Feed with XAI
+### 2.1. Fetch RL Personalized Feed with Grounded XAI
 - **HTTP Method**: `GET`
 - **Endpoint**: `/api/recommendations/:userId`
 - **Path Parameters**:
@@ -66,11 +58,11 @@ Base URL: `http://localhost:5000/api`
   "success": true,
   "articles": [
     {
-      "articleId": "rec_9876",
+      "id": "rec_9876",
       "title": "Quantum Supremacy Milestone Achieved in Semiconductor Design",
       "description": "Researchers demonstrate 100x speedup in chip simulation using hybrid quantum logic.",
-      "score": 94,
-      "aiReason": "Matches your high engagement with Quantum Computing & Artificial Intelligence stories.",
+      "category": "technology",
+      "aiReason": "Recommended because you spent deep reading time on technology articles and gave positive feedback.",
       "source": "Wired",
       "publishedAt": "2026-09-19T18:30:00Z"
     }
@@ -90,22 +82,23 @@ Base URL: `http://localhost:5000/api`
 {
   "userId": "demo-user",
   "articleId": "news_12345",
-  "event": "like",
-  "duration": 12
+  "event": "modal_dwell",
+  "duration": 18,
+  "category": "sports"
 }
 ```
-*Valid `event` values: `view`, `click`, `read`, `like`, `save`, `share`, `ai_summary`, `ai_chat`.*
+*Valid `event` values: `view`, `click`, `read`, `modal_dwell`, `like`, `dislike`, `save`, `share`, `ai_summary`, `ai_chat`.*
 
 #### Sample Response (`201 Created`)
 ```json
 {
   "success": true,
   "interaction": {
-    "id": 42,
     "userId": "demo-user",
     "articleId": "news_12345",
-    "event": "like",
-    "duration": 12
+    "event": "modal_dwell",
+    "duration": 18,
+    "category": "sports"
   }
 }
 ```
@@ -129,13 +122,9 @@ Base URL: `http://localhost:5000/api`
 }
 ```
 
----
-
 ### 4.2. Fetch User Saved Articles
 - **HTTP Method**: `GET`
 - **Endpoint**: `/api/saved/:userId`
-
----
 
 ### 4.3. Remove Article from Reading List
 - **HTTP Method**: `DELETE`
@@ -148,51 +137,12 @@ Base URL: `http://localhost:5000/api`
 ### 5.1. Generate Story Summary
 - **HTTP Method**: `POST`
 - **Endpoint**: `/api/ai/summarize`
-- **Request Body**:
-```json
-{
-  "text": "Full article title, description, and story body content..."
-}
-```
-
-#### Sample Response (`200 OK`)
-```json
-{
-  "success": true,
-  "summary": "* NASA launched a new space telescope array.\n* Discovered water vapor in exoplanet atmosphere."
-}
-```
-
----
+- **Request Body**: `{ "text": "Full story content..." }`
 
 ### 5.2. Grounded Story Chat (Q&A)
 - **HTTP Method**: `POST`
 - **Endpoint**: `/api/ai/chat`
-- **Request Body**:
-```json
-{
-  "text": "Full article story text...",
-  "question": "What is the main breakthrough described here?"
-}
-```
-
-#### Sample Response (`200 OK`)
-```json
-{
-  "success": true,
-  "answer": "The primary breakthrough is using hybrid optical-silicon sensors that boost atmospheric resolution by 100x."
-}
-```
+- **Request Body**: `{ "text": "Full story content...", "question": "What is the key takeaway?" }`
 
 ---
-
-## 6. Standard Error Format
-
-All error responses return a standardized JSON structure with appropriate HTTP status codes (400, 404, 500):
-
-```json
-{
-  "success": false,
-  "message": "Detailed error description string"
-}
-```
+**API Reference**: Version 2.0 | **NewsLens-AI Platform**

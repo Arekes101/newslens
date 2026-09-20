@@ -1,25 +1,26 @@
-# 📰 NewsLens-AI — Real-Time LLM Personalization Engine & Grounded AI Intelligence Dashboard
+# 📰 NewsLens-AI — Real-Time RL Bandit Personalization Engine & Grounded AI Intelligence Dashboard
 
-> **An advanced, production-grade Software Engineering project featuring Zero-Shot LLM Semantic Personalization, Multi-LLM Fallback Architecture (Google Gemini + Local Ollama), and Explainable AI (XAI).**
+> **An advanced, production-grade Software Engineering project featuring Contextual Multi-Armed Bandit Reinforcement Learning (RL), Continuous Dwell-Time Telemetry, MongoDB Q-State Persistence, Multi-LLM Resilience (Google Gemini + Local Ollama), and Grounded Explainable AI (XAI).**
 
 ---
 
 ## 🌟 Executive Summary
 
-Traditional news recommendation systems rely on static offline ML pipelines (e.g., matrix factorization, batch embeddings, collaborative filtering) that suffer from cold-start latency and lack transparency.
+Traditional news recommendation systems rely on static offline ML pipelines (e.g., matrix factorization, batch embeddings, collaborative filtering) that suffer from cold-start latency, lack transparency, and fail to adapt to live user behavior in real time.
 
-**NewsLens-AI** introduces a modern software engineering architecture that replaces heavy offline model training with a **Real-Time Zero-Shot LLM Reranking & Grounded Intelligence Engine**. Built with a decoupled **Express.js API Backend** and a **Vite + React Frontend**, NewsLens-AI dynamically tracks user interaction telemetry (likes, saves, read duration, AI queries) on-the-fly to score, filter, and provide human-readable explanations (*"Why For You"*) for live news streams.
+**NewsLens-AI** introduces a novel hybrid software architecture that combines a **Contextual Multi-Armed Bandit Reinforcement Learning (RL) Engine** with **Grounded Explainable AI (XAI)**. Built with a decoupled **Express.js API Backend** and a **Vite + React Frontend**, NewsLens-AI tracks real-time user interaction telemetry (explicit likes, saves, dislikes, outbound reads, and implicit reader modal dwell duration) to update category Q-weights online ($W_{\text{cat}}$) and persist them in MongoDB.
 
 ---
 
-## ✨ Core Features
+## ✨ Core Technical Features
 
-- 🎯 **Real-Time Zero-Shot Personalization**: Dynamically ranks breaking news candidate pools (0–100% Match) based on live interaction history without pre-trained model weights.
-- 💡 **Explainable AI (XAI)**: Every recommended article features a transparent, human-readable rationale explaining why the story aligns with user interest.
-- ⚡ **Multi-LLM Resilience Engine**: Primary inference using **Google Gemini 2.5 Flash**, with automatic fallback to **Gemini Flash-Lite** and local offline **Ollama (Llama 3 / Mistral)** engines.
+- 🎮 **Contextual Multi-Armed Bandit RL Engine**: Dynamically re-ranks news feeds online using continuous dwell-time reward signals ($+10.0$ Save, $+8.0$ Like, $+5.0$ Deep Dwell $>15\text{s}$, $-4.0$ Fast Skip $<2\text{s}$, $-8.0$ Dislike).
+- 💾 **MongoDB Q-State Persistence**: Automatically persists user category weights ($W_{\text{cat}}$) to MongoDB (`UserQState`), preserving learned preferences across browser re-opens and server restarts.
+- 🎯 **Dynamic Top-Q Candidate Pooling**: Inspects active user Q-weights and dynamically fetches extra candidate news targeted specifically at the user's top 2–3 RL categories.
+- 💡 **Grounded Explainable AI (XAI)**: Every recommended story features a transparent, human-centric rationale explaining *why* the story aligns with user interest based on real reading habits.
+- ⚡ **Multi-LLM Resilience Engine**: Primary inference using **Google Gemini 3.6 Flash / 3.5 Flash**, with automatic fallback to **Gemini 3.1 Flash-Lite** and local offline **Ollama (`llama3.2:3b`)**.
 - 📖 **Immersive Dual-Panel Reader View**: Full-screen Apple-inspired modal with multi-paragraph reading mode, grounded Q&A drawer, and interactive AI analysis (Summarize, Explain, Key Points, Sentiment).
-- 🌓 **Obsidian & Titanium Quiet Luxury Design**: Sleek dark/light theme switching with custom hidden scrollbars, micro-animations, and fluid responsive design.
-- 🔄 **Multi-Source News Aggregation**: Ingests and normalizes live news across multiple provider APIs (NewsData.io, GNews, NewsAPI.org, RSS feeds).
+- 🌓 **Obsidian & Titanium Quiet Luxury Design**: Sleek dark/light theme switching with custom hidden scrollbars, micro-animations, clean pure-text cards, and equalized Like/Dislike pill buttons.
 
 ---
 
@@ -37,25 +38,27 @@ graph TD
         Server[server.js / app.js]
         Routes[Express REST Routes]
         Controllers[Async Controllers]
-        Services[NewsService / AIService / RecService]
+        Services[NewsService / AIService / RLService]
         Middleware[ErrorHandler & AsyncHandler]
     end
 
-    subgraph Intelligence ["LLM Inference Engine"]
-        Gemini[Google Gemini API]
-        Ollama[Local Ollama Engine]
+    subgraph Intelligence ["Intelligence & RL Engine"]
+        RLBandit[rlService.js / Contextual Bandit]
+        Gemini[Google Gemini 3.6 / 3.5 Flash API]
+        Ollama[Local Ollama llama3.2:3b Engine]
     end
 
     subgraph Storage ["Data Layer"]
-        DB[(SQLite / Persistence DB)]
-        NewsAPIs[News Provider APIs]
+        MongoDB[(MongoDB Atlas / Local DB)]
+        NewsAPIs[News Provider APIs / RSS Feeds]
     end
 
     UI --> API_Client
     API_Client --> Routes
     Routes --> Controllers
     Controllers --> Services
-    Services --> DB
+    Services --> RLBandit
+    Services --> MongoDB
     Services --> NewsAPIs
     Services --> Gemini
     Gemini -->|Fallback| Ollama
@@ -95,77 +98,44 @@ NewsLens-AI/
 │   │   ├── controllers/        # Express route handlers (wrapped in asyncHandler)
 │   │   ├── mappers/            # Article normalization & sanitization
 │   │   ├── middleware/         # Centralized error handling middleware
-│   │   ├── models/             # Database models (SavedArticle, Interaction)
+│   │   ├── models/             # Database models (SavedArticle, Interaction, UserQState)
 │   │   ├── prompts/            # Grounded AI prompt engineering templates
 │   │   ├── providers/          # Gemini, Ollama & News provider adapters
-│   │   ├── routes/             # RESTful API endpoints
-│   │   ├── services/           # Core business logic
-│   │   ├── utils/              # Async handler & logging utilities
-│   │   ├── app.js              # Express app instantiation & middleware
-│   │   └── server.js           # Express HTTP listener
-│   └── package.json
+│   │   ├── services/           # RL service, news service, AI service
+│   │   ├── utils/              # Category detector & helper utilities
+│   │   └── server.js           # Server bootstrapper & MongoDB connector
+│   ├── package.json
+│   └── .env
 │
-├── package.json                # Root orchestration & scripts
-├── README.md                   # Master Documentation
-├── ARCHITECTURE.md             # System Architecture & Technical Design Specification
-├── API_DOCS.md                 # REST API Documentation
-└── SOFTWARE_ENGINEERING_DOC.md # SRS, Requirements & Testing Matrix
+├── PROFESSOR_SUBMISSION_REPORT.md # Academic 1-page Submission Report
+└── README.md
 ```
 
 ---
 
-## 🚀 Quick Start & Installation Guide
+## ⚙️ Quick Start & Developer Guide
 
 ### Prerequisites
-- **Node.js** (v18.x or higher)
-- **npm** (v9.x or higher)
-- **Google Gemini API Key** ([Get free key](https://aistudio.google.com/))
-- **(Optional) Local Ollama** ([Download Ollama](https://ollama.ai/))
+* Node.js v18+
+* MongoDB local instance or MongoDB Atlas URI
+* Optional: Google Gemini API Key or local Ollama installation (`ollama run llama3.2:3b`)
 
-### 1. Environment Setup
-Navigate to `server/` and set up your `.env` configuration:
+### 1. Server Setup
 ```bash
 cd server
-cp .env.example .env
-```
-
-Configure `.env`:
-```env
-PORT=5000
-GEMINI_API_KEY=your_gemini_api_key_here
-NEWSDATA_API_KEY=your_newsdata_api_key_here
-OLLAMA_ENABLED=true
-OLLAMA_MODEL=llama3
-```
-
-### 2. Install Dependencies
-Install dependencies from the root directory:
-```bash
-# Install root, server, and client dependencies
 npm install
-npm install --prefix server
-npm install --prefix client
+cp .env.example .env
+# Set MONGO_URI and GEMINI_API_KEY in .env
+npm run dev
 ```
 
-### 3. Running Development Mode
-Run both client (Vite dev server) and server (Express API) concurrently:
+### 2. Client Setup
 ```bash
-# Start Client (Port 5173)
-npm run dev:client
-
-# Start Server (Port 5000)
-npm run dev:server
+cd client
+npm install
+npm run dev
 ```
-
-### 4. Production Build & Execution
-Build the React production bundle:
-```bash
-npm run build:client
-npm run start
-```
-Open your browser at `http://localhost:5000`. Express will serve the built React application with full backend API support.
+Open `http://localhost:3000` in your browser.
 
 ---
-
-## 📄 License & Attribution
-This project is open-source under the MIT License. Developed as an advanced Software Engineering demonstration of Zero-Shot LLM Personalization and Explainable AI (XAI).
+**License**: ISC | **Repository**: NewsLens-AI

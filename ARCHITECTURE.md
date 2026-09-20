@@ -1,16 +1,18 @@
-# Technical Design Specification & Architecture Document
+# Technical Design Specification & Architecture Document: NewsLens-AI
+
+---
 
 ## 1. Executive System Architecture
 
 **NewsLens-AI** is designed as a decoupled, multi-tier software architecture comprising:
-1. **Client Tier (Presentation)**: Single-Page Application (SPA) built with React 18, Vite, and custom CSS design tokens.
-2. **Application Server Tier (Business Logic)**: RESTful Node.js + Express backend implementing centralized error management, async flow control, candidate pooling, and data mapping.
-3. **Intelligence Engine Tier (AI & Inference)**: Multi-provider resilient LLM pipeline leveraging Google Gemini (primary/fallback models) with zero-latency local fallback to Ollama (Llama 3).
-4. **Data Persistence Tier (Storage & Telemetry)**: SQLite embedded database for article bookmarking and user telemetry tracking.
+1. **Client Tier (Presentation)**: Single-Page Application (SPA) built with React 18, Vite 6, and custom CSS design tokens. Features clean pure-text UI, equalized Like/Dislike action buttons, and live telemetry tracking.
+2. **Application Server Tier (Business Logic)**: RESTful Node.js + Express backend implementing centralized error management (`errorHandler.js`), async flow control (`asyncHandler.js`), candidate pooling (`multiSourceService.js`), and intelligent category classification (`categoryDetector.js`).
+3. **Reinforcement Learning & Intelligence Tier**: Contextual Multi-Armed Bandit engine (`rlService.js`) with continuous dwell-time rewards, $\epsilon$-greedy exploration, and Grounded Explainable AI (XAI) leveraging Google Gemini 3.6/3.5 Flash with local Ollama (`llama3.2:3b`) fallback.
+4. **Data Persistence Tier (Storage & Telemetry)**: MongoDB storage for saved reading lists, interaction event logs, and persistent user RL Q-tables (`UserQState`).
 
 ---
 
-## 2. High-Level Component & Interaction Diagram
+## 2. High-Level Telemetry & Recommendation Flow
 
 ```mermaid
 sequenceDiagram
@@ -18,102 +20,96 @@ sequenceDiagram
     actor User as User / Client UI
     participant Client as React SPA (Vite)
     participant Server as Express REST API
-    participant DB as SQLite Storage
-    participant Provider as Multi-Source News Engine
-    participant LLM as Resilient LLM Service (Gemini / Ollama)
+    participant RL as RL Bandit Engine (rlService)
+    participant DB as MongoDB Storage (UserQState)
+    participant Provider as Multi-Source Aggregator
+    participant LLM as Resilient LLM Engine (Gemini / Ollama)
 
-    User->>Client: Open Application / Browse Feed
+    User->>Client: Open "For You" Feed
     Client->>Server: GET /api/recommendations/:userId
-    Server->>DB: Query User Interaction Telemetry (Likes, Saves, Reads)
-    DB-->>Server: Return Action Logs & Topic Weights
-    Server->>Provider: Fetch Candidate Articles across Categories
-    Provider-->>Server: Return Raw Article Candidates
-    Server->>LLM: Post Prompt: Rerank Candidates + XAI Rationale
-    LLM-->>Server: Return Ranked JSON (Scores & "Why For You" Reasons)
+    Server->>DB: Hydrate User RL Q-Table (Weights & Dwell History)
+    DB-->>Server: Return Active User Q-Weights
+    Server->>Provider: Fetch Candidates for Top RL Q-Categories
+    Provider-->>Server: Return Candidate News Pool (45 items)
+    Server->>RL: Score Candidates: Q(u,a) = W_cat * RecencyDecay
+    RL-->>Server: Return Ranked Candidates
+    Server->>LLM: Post Prompt: Generate Grounded XAI Explanations
+    LLM-->>Server: Return Natural Language Reasons
     Server-->>Client: Return Grounded Personalized Feed
-    Client->>User: Display Feed with Match % & XAI Badges
 
-    User->>Client: Click Article / Open Reader Modal
-    Client->>Server: POST /api/interactions (event: 'view' / 'read')
-    Server->>DB: Persist Telemetry Log asynchronously
+    User->>Client: Read Modal (18s) / Click Like or Dislike
+    Client->>Server: POST /api/interactions (event: 'modal_dwell', duration: 18)
+    Server->>RL: Update Weight: W_cat = W_cat + alpha * (R - W_cat)
+    RL->>DB: Asynchronously Persist Updated Q-State to MongoDB
 ```
 
 ---
 
-## 3. Design Patterns & Engineering Architecture
+## 3. Reinforcement Learning Mathematical Specification
 
-### 3.1. Strategy Pattern for Multi-LLM Provider Fallback
-The AI Provider sub-system (`geminiProvider.js` & `ollamaProvider.js`) implements the **Strategy Pattern** with multi-tier fallback:
-- **Primary Tier**: `gemini-2.5-flash` / `gemini-1.5-flash` for high-throughput zero-shot reasoning.
-- **Secondary Tier**: `gemini-1.5-flash-lite` for rate-limit resilience.
-- **Local Fallback Tier**: Local `Ollama` engine (`llama3` model) when internet connectivity is severed or cloud API quotas are exhausted.
+### 3.1. Q-Score Calculation
+$$\text{Q-Score } Q(u, a) = W_{\text{category}(a)} \times \text{RecencyDecay}(a)$$
 
-### 3.2. Higher-Order Route Decorator (`asyncHandler`)
-Express controllers are wrapped in a higher-order function (`asyncHandler.js`), ensuring all asynchronous promise rejections automatically route to centralized `errorHandler` middleware without explicit try/catch blocks.
+$$\text{RecencyDecay}(a) = \max\left(0.60,\; 1.0 - \frac{\text{HoursOld}(a)}{48} \times 0.40\right)$$
 
-### 3.3. Mapper Pattern (`articleMapper.js`)
-External news payloads vary significantly across APIs (NewsData.io, GNews, RSS). The `articleMapper` standardizes all incoming news items into a unified schema:
-```json
+### 3.2. Continuous Reward Table ($R$)
+| Action Event | Telemetry Condition | Reward Value ($R$) | Significance |
+| :--- | :--- | :--- | :--- |
+| `save` | Clicked Save button | **$+10.0$** | Maximum Intent |
+| `like` | Clicked Like button | **$+8.0$** | High Positive Preference |
+| `read` | Clicked Outbound Source link | **$+5.0$** | Strong Intent |
+| `modal_dwell` | Modal open for $>15\text{s}$ | **$+5.0$** | Deep Reading |
+| `modal_dwell` | Modal open for $5\text{s}-15\text{s}$ | **$+3.0$** | Moderate Reading |
+| `modal_dwell` | Modal open for $2\text{s}-5\text{s}$ | **$+1.0$** | Glance |
+| `modal_dwell` | Modal closed in $<2\text{s}$ | **$-4.0$** | Fast Skip Penalty |
+| `dislike` | Clicked Dislike button | **$-8.0$** | Explicit Negative Penalty |
+| `view` | Card open impression | **$+0.2$** | Non-decaying Baseline |
+
+### 3.3. Temporal Difference (TD) Q-Weight Update Rule
+$$W_{\text{cat}} \leftarrow \max\left(0.1, W_{\text{cat}} + \alpha \cdot \left[ R - W_{\text{cat}} \right]\right) \quad (\text{where } \alpha = 0.15)$$
+
+---
+
+## 4. Key Design Patterns
+
+### 4.1. Strategy Pattern for Resilient LLM Inference
+The LLM sub-system implements the **Strategy Pattern** across multiple models:
+1. **Primary**: `gemini-3.6-flash`
+2. **Secondary**: `gemini-3.5-flash`
+3. **Tertiary**: `gemini-3.1-flash-lite`
+4. **Local Fallback**: `ollama:llama3.2:3b`
+
+### 4.2. Category Detector Fallback (`categoryDetector.js`)
+Classifies incoming RSS/API articles lacking explicit category tags into standard topics (`sports`, `technology`, `business`, `science`, `world`) using weighted keyword matching.
+
+### 4.3. Higher-Order Route Decorator (`asyncHandler`)
+Wraps all controller routes, ensuring unhandled rejections route directly to centralized `errorHandler` middleware.
+
+---
+
+## 5. MongoDB Database Schemas
+
+### 5.1. `UserQState` Schema (`models/userQStateModel.js`)
+```javascript
 {
-  "articleId": "hash_or_unique_url",
-  "title": "Normalized Title",
-  "description": "Cleaned description string",
-  "content": "Full story body text",
-  "image": "Valid image URL or empty string",
-  "url": "Source link",
-  "source": "Publisher name",
-  "publishedAt": "ISO date string"
+  userId: { type: String, required: true, unique: true },
+  weights: { type: Map, of: Number, default: {} },
+  interactionCount: { type: Number, default: 0 },
+  recentDwellCategory: { type: String, default: null },
+  lastDwellDuration: { type: Number, default: 0 }
 }
 ```
 
-### 3.4. Custom React Telemetry Hook (`useReadingTracker`)
-Client telemetry logic is decoupled from component UI rendering using a custom React hook (`useReadingTracker.js`), managing window event listeners, keyboard navigation shortcuts, body scroll locks, and dwell-time duration counters cleanly.
-
----
-
-## 4. Telemetry & User Intent Weight Matrix
-
-User interactions are logged to track real-time implicit and explicit intent:
-
-| Action Event | Weight Value | Significance Level | Triggers Telemetry Adaptation |
-| :--- | :--- | :--- | :--- |
-| `view` | 1 | Low (Modal open) | Yes |
-| `click` | 2 | Low (Outbound link click) | Yes |
-| `read` | 4 | Medium (Dwell time >= 3s) | Yes |
-| `ai_summary` | 5 | Medium (Requested AI Summary) | Yes |
-| `ai_chat` | 6 | High (Interacted with Q&A) | Yes |
-| `like` | 8 | High (Explicit positive feedback) | Yes |
-| `save` | 10 | Critical (Bookmarked to reading list) | Yes |
-
----
-
-## 5. Persistence Database Schema
-
-### 5.1. `interactions` Table
-```sql
-CREATE TABLE IF NOT EXISTS interactions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    userId TEXT NOT NULL,
-    articleId TEXT NOT NULL,
-    event TEXT NOT NULL,
-    duration INTEGER DEFAULT 0,
-    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
-);
+### 5.2. `Interaction` Schema (`models/interactionModel.js`)
+```javascript
+{
+  userId: String,
+  articleId: String,
+  event: String, // 'view' | 'read' | 'modal_dwell' | 'like' | 'dislike' | 'save' | 'share' | 'ai_chat'
+  duration: Number,
+  category: String
+}
 ```
 
-### 5.2. `saved_articles` Table
-```sql
-CREATE TABLE IF NOT EXISTS saved_articles (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    userId TEXT NOT NULL,
-    articleId TEXT NOT NULL,
-    title TEXT NOT NULL,
-    description TEXT,
-    image TEXT,
-    url TEXT,
-    source TEXT,
-    publishedAt TEXT,
-    createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(userId, articleId)
-);
-```
+---
+**Document Revision**: 2.0 | **NewsLens-AI Architecture Team**
