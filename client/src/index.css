@@ -839,9 +839,15 @@ body {
 }
 
 .buttons button.likeBtn.active {
-    border-color: #b5473f !important;
-    color: #b5473f !important;
-    background: #fbeceb !important;
+    border-color: #ef4444 !important;
+    color: #ef4444 !important;
+    background: rgba(239, 68, 68, 0.12) !important;
+}
+
+.buttons button.dislikeBtn.active {
+    border-color: #ef4444 !important;
+    color: #ef4444 !important;
+    background: rgba(239, 68, 68, 0.12) !important;
 }
 
 .buttons button.saveBtn.active {
@@ -849,6 +855,7 @@ body {
     color: var(--accent) !important;
     background: var(--accent-soft) !important;
 }
+
 
 /* Chat Box Drawer inside Card */
 
@@ -968,10 +975,10 @@ body {
 
 .reader-modal-card {
     position: relative;
-    width: 94%;
-    max-width: 1100px;
-    height: 86vh;
-    max-height: 820px;
+    width: 90%;
+    max-width: 1020px;
+    height: 84vh;
+    max-height: 780px;
     background: #ffffff;
     border-radius: 28px;
     box-shadow: 0 30px 80px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(0, 0, 0, 0.05);
@@ -1039,16 +1046,16 @@ body {
 }
 
 .reader-nav-btn.prev-btn {
-    left: calc(50% - 580px);
+    left: calc(50% - 565px);
 }
 
 .reader-nav-btn.next-btn {
-    right: calc(50% - 580px);
+    right: calc(50% - 565px);
 }
 
-@media (max-width: 1260px) {
-    .reader-nav-btn.prev-btn { left: 16px; }
-    .reader-nav-btn.next-btn { right: 16px; }
+@media (max-width: 1200px) {
+    .reader-nav-btn.prev-btn { left: 12px; }
+    .reader-nav-btn.next-btn { right: 12px; }
 }
 
 .reader-nav-btn:hover {
@@ -1080,10 +1087,10 @@ body {
 
 /* Left Content Panel (Article detail & actions) */
 .reader-left-panel {
-    flex: 1.25;
+    flex: 1.2;
     height: 100%;
     min-height: 0;
-    padding: 36px 40px 60px 40px;
+    padding: 32px 36px 50px 36px;
     overflow-y: auto;
     overscroll-behavior: contain;
     border-right: 1px solid var(--border-soft);
@@ -1100,16 +1107,18 @@ body {
 
 /* Right AI Intelligence Panel */
 .reader-right-panel {
-    flex: 0.95;
+    flex: 0.9;
     height: 100%;
     min-height: 0;
     background: #f8fafc;
-    padding: 32px 32px 64px 32px;
+    padding: 24px 20px 36px 20px;
     overflow: hidden;
     display: flex;
     flex-direction: column;
     border-left: 1px solid rgba(0, 0, 0, 0.04);
+    box-sizing: border-box;
 }
+
 
 .reader-header {
     display: flex;
