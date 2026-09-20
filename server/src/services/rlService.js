@@ -5,9 +5,9 @@
  */
 
 import { detectCategory } from "../utils/categoryDetector.js";
+import UserQState from "../models/userQStateModel.js";
 
-// In-memory Q-Table store for user sessions (persisted dynamically during app execution)
-// Structure: userId -> { weights: { [category]: number }, interactionCount: number, history: Array }
+// In-memory Q-Table store for fast execution (hydrated dynamically from MongoDB)
 const userQTables = new Map();
 
 const DEFAULT_CATEGORIES = [
@@ -25,13 +25,62 @@ const ALPHA = 0.15; // Learning Rate
 const EPSILON = 0.10; // Exploration Probability (10%)
 
 /**
+ * Hydrate user RL state from MongoDB into in-memory cache
+ */
+export const hydrateUserQTable = async (userId = "demo-user") => {
+  try {
+    const doc = await UserQState.findOne({ userId }).lean();
+    const defaultWeights = {};
+    DEFAULT_CATEGORIES.forEach((cat) => {
+      defaultWeights[cat] = 1.0;
+    });
+
+    if (doc && doc.weights) {
+      const loadedWeights = doc.weights instanceof Map ? Object.fromEntries(doc.weights) : doc.weights;
+      const mergedWeights = { ...defaultWeights, ...loadedWeights };
+
+      const state = {
+        weights: mergedWeights,
+        interactionCount: doc.interactionCount || 0,
+        recentDwellCategory: doc.recentDwellCategory || null,
+        lastDwellDuration: doc.lastDwellDuration || 0,
+        history: [],
+      };
+      userQTables.set(userId, state);
+      return state;
+    }
+  } catch (err) {
+    console.warn("⚠️ User Q-Table MongoDB hydration fallback:", err.message);
+  }
+
+  // Fallback default
+  const defaultWeights = {};
+  DEFAULT_CATEGORIES.forEach((cat) => {
+    defaultWeights[cat] = 1.0;
+  });
+  const newState = {
+    weights: defaultWeights,
+    interactionCount: 0,
+    recentDwellCategory: null,
+    lastDwellDuration: 0,
+    history: [],
+  };
+  userQTables.set(userId, newState);
+  return newState;
+};
+
+/**
  * Get or initialize a user's RL Q-Table state
  */
 export const getUserQTable = (userId = "demo-user") => {
   if (!userQTables.has(userId)) {
+    // Trigger background hydration
+    hydrateUserQTable(userId).catch(() => {});
+    
+    // Immediate clean slate fallback
     const defaultWeights = {};
     DEFAULT_CATEGORIES.forEach((cat) => {
-      defaultWeights[cat] = 1.0; // Clean slate baseline
+      defaultWeights[cat] = 1.0;
     });
     userQTables.set(userId, {
       weights: defaultWeights,
@@ -43,6 +92,7 @@ export const getUserQTable = (userId = "demo-user") => {
   }
   return userQTables.get(userId);
 };
+
 
 /**
  * Calculate Reward (R) based on interaction type & continuous dwell time
@@ -122,8 +172,23 @@ export const processRLTelemetry = ({
   console.log(`\n🎮 [RL BANDIT UPDATE] User: "${userId}" | Event: "${event}" (${duration}s) | Category: "${normCategory}"`);
   console.log(`   Reward Signal (R): ${reward > 0 ? `+${reward}` : reward} | Weight: ${oldWeight.toFixed(2)} ➔ ${qState.weights[normCategory].toFixed(2)}`);
 
+  // Asynchronously persist Q-State to MongoDB
+  UserQState.updateOne(
+    { userId },
+    {
+      $set: {
+        weights: qState.weights,
+        interactionCount: qState.interactionCount,
+        recentDwellCategory: qState.recentDwellCategory,
+        lastDwellDuration: qState.lastDwellDuration,
+      },
+    },
+    { upsert: true }
+  ).catch((err) => console.warn("⚠️ Failed to persist UserQState to MongoDB:", err.message));
+
   return qState;
 };
+
 
 /**
  * Rank candidate news articles using RL Contextual Q-Values + Epsilon-Greedy Exploration
