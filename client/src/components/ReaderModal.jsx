@@ -246,7 +246,7 @@ export default function ReaderModal({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="readLink reader-full-link"
-                  onClick={() => sendInteraction(articleId, 'click')}
+                  onClick={() => sendInteraction(articleId, 'read')}
                 >
                   Read Full Article on Source ↗
                 </a>

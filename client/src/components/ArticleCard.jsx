@@ -26,41 +26,6 @@ export default function ArticleCard({
         !article.image.includes('placeholder') &&
         !imgError;
 
-    // View & Read Duration Intersection Observer
-    useEffect(() => {
-        if (!articleId || !cardRef.current) return;
-
-        let hasLoggedView = false;
-        let readStartTime = null;
-
-        const observer = new IntersectionObserver(
-            (entries) => {
-                entries.forEach((entry) => {
-                    if (entry.isIntersecting) {
-                        if (!hasLoggedView) {
-                            hasLoggedView = true;
-                            sendInteraction(articleId, 'view');
-                        }
-                        readStartTime = Date.now();
-                    } else if (readStartTime) {
-                        const duration = Math.round((Date.now() - readStartTime) / 1000);
-                        readStartTime = null;
-                        if (duration >= 5) {
-                            sendInteraction(articleId, 'read', duration);
-                        }
-                    }
-                });
-            },
-            { threshold: 0.5 }
-        );
-
-        observer.observe(cardRef.current);
-
-        return () => {
-            if (cardRef.current) observer.unobserve(cardRef.current);
-        };
-    }, [articleId]);
-
     const handleLike = (e) => {
         e.stopPropagation();
         setIsLiked(true);
@@ -93,12 +58,13 @@ export default function ArticleCard({
 
     const handleCardClick = (e) => {
         if (e.target.closest('button, a')) return;
+        sendInteraction(articleId, 'view');
         if (onOpenModal) onOpenModal(index);
     };
 
     const handleReadLinkClick = (e) => {
         e.stopPropagation();
-        sendInteraction(articleId, 'click');
+        sendInteraction(articleId, 'read');
     };
 
     return (

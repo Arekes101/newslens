@@ -16,7 +16,7 @@ export function useReadingTracker(articleId, isOpen, onClose, onNavigate) {
     // Lock body scroll while modal is open
     document.body.style.overflow = 'hidden';
 
-    // Telemetry: record intent view
+    // Telemetry: record view interaction on modal open
     sendInteraction(articleId, 'view');
     const startTime = Date.now();
 
@@ -32,10 +32,10 @@ export function useReadingTracker(articleId, isOpen, onClose, onNavigate) {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
 
-      // Record reading duration if modal remained open >= 3s
+      // Telemetry: record exact time spent reading inside the modal card (dwell duration)
       const duration = Math.round((Date.now() - startTime) / 1000);
-      if (duration >= 3 && document.hasFocus()) {
-        sendInteraction(articleId, 'read', duration);
+      if (duration >= 2 && document.hasFocus()) {
+        sendInteraction(articleId, 'modal_dwell', duration);
       }
     };
   }, [isOpen, articleId, onClose, onNavigate]);

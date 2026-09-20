@@ -21,6 +21,7 @@ const interactionSchema = new mongoose.Schema(
         "view",
         "click",
         "read",
+        "modal_dwell",
         "like",
         "save",
         "share",
