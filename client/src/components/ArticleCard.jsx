@@ -162,9 +162,21 @@ export default function ArticleCard({
                     </button>
                 </div>
 
-
+                {article.category && (
+                    <div style={{
+                        marginTop: '12px',
+                        fontSize: '11px',
+                        color: 'rgba(255, 255, 255, 0.45)',
+                        textTransform: 'capitalize',
+                        letterSpacing: '0.04em',
+                        fontWeight: '500'
+                    }}>
+                        Category: {article.category}
+                    </div>
+                )}
             </div>
         </div>
+
     );
 }
 
