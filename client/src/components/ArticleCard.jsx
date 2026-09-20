@@ -103,12 +103,18 @@ export default function ArticleCard({
                             {article.score}% Match
                         </div>
                     )}
-                    {typeof article.rlScore === 'number' && (
+                    {article.rlRank === 1 && (
                         <div className="match-badge" style={{ background: 'linear-gradient(135deg, #6366f1 0%, #a855f7 100%)', color: '#ffffff' }}>
-                            🎮 RL Q-Score: {article.rlScore > 0 ? `+${article.rlScore}` : article.rlScore}
+                            🔥 #1 Top Pick
+                        </div>
+                    )}
+                    {article.rlRank > 1 && article.rlRank <= 3 && (
+                        <div className="match-badge" style={{ background: 'rgba(99, 102, 241, 0.15)', color: '#818cf8', border: '1px solid rgba(99, 102, 241, 0.3)' }}>
+                            ✨ Recommended
                         </div>
                     )}
                 </div>
+
 
                 <div className="meta">
                     <span>{article.source || ''}</span>

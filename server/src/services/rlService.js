@@ -185,14 +185,15 @@ export const rankArticlesWithRL = (userId = "demo-user", articles = []) => {
   return scored.map((art, idx) => {
     let rlReason = "";
     if (art.isExploration) {
-      rlReason = `🎮 RL Exploration: Injected to test if your preferences have expanded toward ${art.category || "new topics"}.`;
+      rlReason = `Recommended to explore your growing interest in ${art.category || "new topics"}.`;
     } else if (art.catWeight >= 2.5) {
-      rlReason = `🎮 RL Recommended (+${art.qScore}): Ranked top due to high ${art.category || "category"} preference (+${art.catWeight}) driven by your deep dwell times and positive feedback.`;
+      rlReason = `Recommended because you spent deep reading time on ${art.category || "this topic"} articles and gave positive feedback.`;
     } else if (art.catWeight <= 0.5) {
-      rlReason = `🎮 RL Lower Score (+${art.qScore}): Demoted because of recent fast skips in ${art.category || "this category"}.`;
+      rlReason = `Ranked lower due to recent fast skips in ${art.category || "this topic"}.`;
     } else {
-      rlReason = `🎮 RL Score (+${art.qScore}): Matches baseline category weight (${art.catWeight}) with recent recency scaling.`;
+      rlReason = `Matches your overall reading habits in ${art.category || "this topic"}.`;
     }
+
 
     return {
       ...art,
