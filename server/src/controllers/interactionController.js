@@ -10,6 +10,7 @@ export const recordInteraction = asyncHandler(async (req, res) => {
     articleId,
     event,
     duration = 0,
+    category = "general",
   } = req.body;
 
   if (!articleId || !event) {
@@ -24,7 +25,9 @@ export const recordInteraction = asyncHandler(async (req, res) => {
     articleId,
     event,
     duration,
+    category,
   });
+
 
   res.status(201).json({
     success: true,

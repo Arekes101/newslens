@@ -9,7 +9,7 @@ import { sendInteraction } from '../services/api';
  * @param {Function} onClose - Close modal callback
  * @param {Function} onNavigate - Directional navigation callback (-1 | 1)
  */
-export function useReadingTracker(articleId, isOpen, onClose, onNavigate) {
+export function useReadingTracker(articleId, isOpen, onClose, onNavigate, category) {
   useEffect(() => {
     if (!isOpen || !articleId) return;
 
@@ -17,7 +17,7 @@ export function useReadingTracker(articleId, isOpen, onClose, onNavigate) {
     document.body.style.overflow = 'hidden';
 
     // Telemetry: record view interaction on modal open
-    sendInteraction(articleId, 'view');
+    sendInteraction(articleId, 'view', 0, category);
     const startTime = Date.now();
 
     const handleKeyDown = (e) => {
@@ -35,8 +35,9 @@ export function useReadingTracker(articleId, isOpen, onClose, onNavigate) {
       // Telemetry: record exact time spent reading inside the modal card (dwell duration)
       const duration = Math.round((Date.now() - startTime) / 1000);
       if (duration >= 2 && document.hasFocus()) {
-        sendInteraction(articleId, 'modal_dwell', duration);
+        sendInteraction(articleId, 'modal_dwell', duration, category);
       }
     };
-  }, [isOpen, articleId, onClose, onNavigate]);
+  }, [isOpen, articleId, onClose, onNavigate, category]);
 }
+

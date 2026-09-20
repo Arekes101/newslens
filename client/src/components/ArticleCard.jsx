@@ -29,7 +29,7 @@ export default function ArticleCard({
     const handleLike = (e) => {
         e.stopPropagation();
         setIsLiked(true);
-        sendInteraction(articleId, 'like');
+        sendInteraction(articleId, 'like', 0, article.category);
     };
 
     const handleSave = (e) => {
@@ -39,7 +39,7 @@ export default function ArticleCard({
 
     const handleShare = async (e) => {
         e.stopPropagation();
-        sendInteraction(articleId, 'share');
+        sendInteraction(articleId, 'share', 0, article.category);
 
         if (navigator.share && article.url) {
             try {
@@ -58,14 +58,15 @@ export default function ArticleCard({
 
     const handleCardClick = (e) => {
         if (e.target.closest('button, a')) return;
-        sendInteraction(articleId, 'view');
+        sendInteraction(articleId, 'view', 0, article.category);
         if (onOpenModal) onOpenModal(index);
     };
 
     const handleReadLinkClick = (e) => {
         e.stopPropagation();
-        sendInteraction(articleId, 'read');
+        sendInteraction(articleId, 'read', 0, article.category);
     };
+
 
     return (
         <div

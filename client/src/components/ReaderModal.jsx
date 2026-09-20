@@ -36,7 +36,7 @@ export default function ReaderModal({
   const articleId = getArticleId(article);
 
   // Reading Telemetry & Body Scroll Lock Custom Hook
-  useReadingTracker(articleId, isOpen, onClose, onNavigate);
+  useReadingTracker(articleId, isOpen, onClose, onNavigate, article?.category);
 
   // Reset internal state when article changes
   useEffect(() => {
@@ -58,7 +58,7 @@ export default function ReaderModal({
       setAiOutput('Analyzing story with AI...');
       const result = await actionFn(articleText);
       setAiOutput(result);
-      if (interactionEvent) sendInteraction(articleId, interactionEvent);
+      if (interactionEvent) sendInteraction(articleId, interactionEvent, 0, article?.category);
     } catch (err) {
       setAiOutput(`**Error:** ${err.message}`);
     } finally {
@@ -75,7 +75,7 @@ export default function ReaderModal({
       setAiOutput('Thinking...');
       const answer = await aiChat(articleText, question);
       setAiOutput(answer);
-      sendInteraction(articleId, 'ai_chat');
+      sendInteraction(articleId, 'ai_chat', 0, article?.category);
       setQuestion('');
     } catch (err) {
       setAiOutput(`**Error:** ${err.message}`);
@@ -86,11 +86,12 @@ export default function ReaderModal({
 
   const handleLike = () => {
     setIsLiked(true);
-    sendInteraction(articleId, 'like');
+    sendInteraction(articleId, 'like', 0, article?.category);
   };
 
   const handleShare = async () => {
-    sendInteraction(articleId, 'share');
+    sendInteraction(articleId, 'share', 0, article?.category);
+
     if (navigator.share && article.url) {
       try {
         await navigator.share({ title: article.title, url: article.url });
@@ -246,7 +247,8 @@ export default function ReaderModal({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="readLink reader-full-link"
-                  onClick={() => sendInteraction(articleId, 'read')}
+                  onClick={() => sendInteraction(articleId, 'read', 0, article?.category)}
+
                 >
                   Read Full Article on Source ↗
                 </a>

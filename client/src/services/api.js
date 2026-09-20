@@ -79,10 +79,11 @@ export async function removeSavedArticle(articleId) {
 /**
  * Log user interaction event (view, read, save, like, share, click, ai_summary, etc.)
  */
-export async function sendInteraction(articleId, event, duration) {
+export async function sendInteraction(articleId, event, duration, category) {
     if (!articleId) return;
     const body = { userId: USER_ID, articleId, event };
     if (typeof duration === 'number') body.duration = duration;
+    if (category) body.category = category;
 
     try {
         await fetch(`${BASE_URL}/interactions`, {
@@ -94,6 +95,7 @@ export async function sendInteraction(articleId, event, duration) {
         console.warn('Interaction logging warning:', err);
     }
 }
+
 
 /**
  * AI Action Endpoints
