@@ -13,6 +13,7 @@ import {
     saveArticle,
     removeSavedArticle,
     aiDailyBrief,
+    sendInteraction,
     getArticleId
 } from './services/api';
 
@@ -28,6 +29,7 @@ export default function App() {
 
     const [isLoading, setIsLoading] = useState(false);
     const [isRefreshing, setIsRefreshing] = useState(false);
+    const [nextPage, setNextPage] = useState(null);
     const [error, setError] = useState(null);
 
     const [aiContent, setAiContent] = useState(null);
@@ -49,7 +51,7 @@ export default function App() {
         }
     }, []);
 
-    const loadLatestNews = useCallback(async (params = filterParams, isBgRefresh = false) => {
+    const loadLatestNews = useCallback(async (params, isBgRefresh = false) => {
         if (!isBgRefresh) {
             setIsLoading(true);
             setError(null);
@@ -59,7 +61,8 @@ export default function App() {
 
         try {
             const news = await fetchNews(params);
-            setArticles(news);
+            setArticles(news.articles);
+            setNextPage(news.nextPage);
         } catch (err) {
             console.error('loadLatestNews error:', err);
             if (!isBgRefresh) {
@@ -69,7 +72,7 @@ export default function App() {
             setIsLoading(false);
             setIsRefreshing(false);
         }
-    }, [filterParams]);
+    }, []);
 
     const loadForYouNews = useCallback(async (isBgRefresh = false) => {
         if (!isBgRefresh) {
@@ -99,7 +102,7 @@ export default function App() {
         try {
             const list = await loadSavedArticlesList();
             if (list.length === 0) {
-                setError("You haven't saved any articles yet.<br>Click Save on any article card to bookmark it here.");
+                setError("You haven't saved any articles yet.\nClick Save on any article card to bookmark it here.");
             }
         } catch (err) {
             setError('Failed to load saved articles.');
@@ -110,7 +113,7 @@ export default function App() {
 
     useEffect(() => {
         loadSavedArticlesList();
-        loadLatestNews();
+        loadLatestNews({});
     }, [loadSavedArticlesList, loadLatestNews]);
 
     const handleViewChange = (view) => {
@@ -118,7 +121,7 @@ export default function App() {
         setError(null);
 
         if (view === 'latest' && articles.length === 0) {
-            loadLatestNews();
+            loadLatestNews(filterParams);
         } else if (view === 'forYou' && recommendations.length === 0) {
             loadForYouNews();
         } else if (view === 'saved') {
@@ -173,65 +176,33 @@ export default function App() {
         if (!id) return;
 
         const isCurrentlySaved = savedArticleIds.has(id);
-
-        if (isCurrentlySaved) {
-            await removeSavedArticle(id);
-            setSavedArticleIds((prev) => {
-                const next = new Set(prev);
-                next.delete(id);
-                return next;
-            });
-            setSavedArticles((prev) => prev.filter((a) => getArticleId(a) !== id));
-        } else {
-            await saveArticle(article);
-            setSavedArticleIds((prev) => new Set(prev).add(id));
-            setSavedArticles((prev) => [article, ...prev]);
+        try {
+            if (isCurrentlySaved) {
+                await removeSavedArticle(id);
+                setSavedArticleIds((prev) => new Set([...prev].filter((saved) => saved !== id)));
+                setSavedArticles((prev) => prev.filter((a) => getArticleId(a) !== id));
+            } else {
+                await saveArticle(article);
+                sendInteraction(id, 'save', 0, article.category);
+                setSavedArticleIds((prev) => new Set(prev).add(id));
+                setSavedArticles((prev) => [article, ...prev]);
+            }
+        } catch (err) {
+            setAiContent(`**Error:** ${err.message}`);
         }
     };
 
-    const [page, setPage] = useState(1);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const canLoadMore = currentView === 'latest' && Boolean(nextPage);
 
     const handleLoadMore = async () => {
-        if (isLoadingMore) return;
+        if (isLoadingMore || !canLoadMore) return;
         setIsLoadingMore(true);
         try {
-            const nextPage = page + 1;
-            setPage(nextPage);
-
-            if (currentView === 'latest') {
-                const more = await fetchNews({ ...filterParams, page: nextPage });
-                if (more && more.length > 0) {
-                    setArticles((prev) => {
-                        const existingIds = new Set(prev.map((a) => getArticleId(a)).filter(Boolean));
-                        const existingTitles = new Set(prev.map((a) => (a.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 30)));
-                        const newUnique = more.filter((a) => {
-                            const id = getArticleId(a);
-                            const normTitle = (a.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 30);
-                            if (id && existingIds.has(id)) return false;
-                            if (normTitle && existingTitles.has(normTitle)) return false;
-                            return true;
-                        });
-                        return [...prev, ...newUnique];
-                    });
-                }
-            } else if (currentView === 'forYou') {
-                const moreRecs = await fetchRecommendations();
-                if (moreRecs && moreRecs.length > 0) {
-                    setRecommendations((prev) => {
-                        const existingIds = new Set(prev.map((a) => getArticleId(a)).filter(Boolean));
-                        const existingTitles = new Set(prev.map((a) => (a.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 30)));
-                        const newUnique = moreRecs.filter((a) => {
-                            const id = getArticleId(a);
-                            const normTitle = (a.title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 30);
-                            if (id && existingIds.has(id)) return false;
-                            if (normTitle && existingTitles.has(normTitle)) return false;
-                            return true;
-                        });
-                        return [...prev, ...newUnique];
-                    });
-                }
-            }
+            const more = await fetchNews(filterParams, nextPage);
+            const known = new Set(articles.flatMap((a) => [getArticleId(a), a.title]));
+            setArticles([...articles, ...more.articles.filter((a) => !known.has(getArticleId(a)) && !known.has(a.title))]);
+            setNextPage(more.nextPage);
         } catch (err) {
             console.error('Failed to load more news:', err);
         } finally {
@@ -250,15 +221,7 @@ export default function App() {
         if (!activeArticles || activeArticles.length === 0) return;
         let nextIndex = modalIndex + direction;
 
-        if (nextIndex >= activeArticles.length) {
-            if (currentView !== 'saved') {
-                const prevLength = activeArticles.length;
-                handleLoadMore().then(() => {
-                    setModalIndex(prevLength);
-                });
-            }
-            return;
-        }
+        if (nextIndex >= activeArticles.length) nextIndex = 0;
 
         if (nextIndex < 0) nextIndex = activeArticles.length - 1;
         setModalIndex(nextIndex);
@@ -301,7 +264,7 @@ export default function App() {
                     <StateMessage
                         message={error}
                         isError={currentView !== 'saved' || savedArticles.length === 0}
-                        onRetry={currentView === 'latest' ? () => loadLatestNews() : null}
+                        onRetry={currentView === 'latest' ? () => loadLatestNews(filterParams) : null}
                     />
                 )}
 
@@ -334,7 +297,7 @@ export default function App() {
                             })}
                         </section>
 
-                        {currentView !== 'saved' && (
+                        {canLoadMore && (
                             <div className="load-more-feed-container">
                                 <button
                                     className="btn btn-outline load-more-feed-btn"
@@ -359,7 +322,7 @@ export default function App() {
                     onNavigate={handleModalNavigate}
                     isSaved={currentModalArticleId ? savedArticleIds.has(currentModalArticleId) : false}
                     onSaveToggle={handleSaveToggle}
-                    onLoadMore={handleLoadMore}
+                    onLoadMore={canLoadMore ? handleLoadMore : null}
                     isLoadingMore={isLoadingMore}
                 />
             </main>

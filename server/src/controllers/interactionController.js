@@ -9,9 +9,12 @@ export const recordInteraction = asyncHandler(async (req, res) => {
     userId = "demo-user",
     articleId,
     event,
-    duration = 0,
+    duration: seconds = 0,
     category = "general",
-  } = req.body;
+  } = req.body ?? {};
+
+  // Leaving a tab open for hours should not count as reading for hours.
+  const duration = Math.min(Math.max(Number(seconds) || 0, 0), 3600);
 
   if (!articleId || !event) {
     return res.status(400).json({

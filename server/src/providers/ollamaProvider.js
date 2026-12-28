@@ -8,8 +8,6 @@ export const generateContentOllama = async (prompt) => {
 
   const url = `${ollamaConfig.baseUrl.replace(/\/$/, "")}/api/generate`;
 
-  console.log(`🦙 Attempting Ollama fallback generation with model "${ollamaConfig.model}"...`);
-
   try {
     const response = await axios.post(
       url,
@@ -24,7 +22,6 @@ export const generateContentOllama = async (prompt) => {
     );
 
     if (response.data && response.data.response) {
-      console.log(`✅ Ollama fallback generation succeeded using "${ollamaConfig.model}"`);
       return response.data.response;
     }
 

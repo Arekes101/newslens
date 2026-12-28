@@ -1,18 +1,24 @@
+/** An error whose message can be shown to the reader. */
+export class HttpError extends Error {
+  constructor(statusCode, message) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
 /**
  * Centralized Express Error Handling Middleware.
  * Captures all uncaught errors across API routes and returns standardized JSON responses.
  */
 export const errorHandler = (err, req, res, next) => {
-  const statusCode = err.statusCode || res.statusCode === 200 ? 500 : res.statusCode;
-  const message = err.message || "Internal Server Error";
+  const statusCode = err.statusCode || (err.name === "ValidationError" ? 400 : 500);
+  // Details of unexpected errors stay in the log.
+  const message = statusCode < 500 || err instanceof HttpError ? err.message : "Something went wrong. Try again later.";
 
-  console.error(`❌ [SERVER ERROR] ${req.method} ${req.originalUrl}:`, err);
+  if (statusCode >= 500) console.error(`${req.method} ${req.originalUrl}:`, err);
 
   res.status(statusCode).json({
     success: false,
     message,
-    ...(process.env.NODE_ENV === "development" && { stack: err.stack }),
   });
 };
-
-export default errorHandler;

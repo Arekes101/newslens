@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatDate } from '../utils/formatDate';
 import {
   getArticleId,
   sendInteraction,
@@ -230,7 +231,7 @@ export default function ReaderModal({
 
               <div className="meta">
                 <span>{article.source || ''}</span>
-                <span>{article.publishedAt || ''}</span>
+                <span>{formatDate(article.publishedAt)}</span>
               </div>
 
               <h1 className="reader-title">{article.title}</h1>

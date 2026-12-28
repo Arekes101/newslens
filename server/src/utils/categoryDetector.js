@@ -30,7 +30,7 @@ const KEYWORD_MAP = {
   ],
   health: [
     "health", "medical", "disease", "flu", "virus", "cancer", "vaccine", "doctor",
-    "hospital", "medicine", "who", "patient", "treatment", "pharma", "pandemic"
+    "hospital", "medicine", "world health organization", "patient", "treatment", "pharma", "pandemic"
   ],
   politics: [
     "politics", "political", "president", "presidential", "election", "debate",
@@ -41,6 +41,11 @@ const KEYWORD_MAP = {
     "treaty", "united nations", "border", "geopolitics"
   ]
 };
+
+/** Matches whole words, so that "ai" is not found in "said". Allows a plural "s". */
+const matchers = new Map(
+  Object.values(KEYWORD_MAP).flat().map((kw) => [kw, new RegExp(`\\b${kw}s?\\b`)])
+);
 
 export const detectCategory = (title = "", description = "", fallbackCategory = "general") => {
   const text = `${title} ${description}`.toLowerCase();
@@ -63,7 +68,7 @@ export const detectCategory = (title = "", description = "", fallbackCategory = 
   for (const [cat, keywords] of Object.entries(KEYWORD_MAP)) {
     let score = 0;
     for (const kw of keywords) {
-      if (text.includes(kw)) {
+      if (matchers.get(kw).test(text)) {
         score += kw.length > 5 ? 2 : 1; // Give higher weight to distinct keywords
       }
     }

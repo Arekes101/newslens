@@ -1,46 +1,59 @@
 const BASE_URL = '/api';
-export const USER_ID = 'demo-user';
+
+/** Each browser gets its own reader ID, so readers do not share one profile. */
+function readerId() {
+    let id = localStorage.getItem('newslens-reader');
+    if (!id) {
+        id = `reader-${Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
+        localStorage.setItem('newslens-reader', id);
+    }
+    return id;
+}
+
+export const USER_ID = readerId();
+
+/** Sends a request and turns an error reply into an error with the server's message. */
+async function request(path, options) {
+    const res = await fetch(BASE_URL + path, options);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || `Server status ${res.status}`);
+    return data;
+}
+
+const post = (path, body) =>
+    request(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    });
 
 /**
  * Fetch latest news articles with optional filters
  */
-export async function fetchNews({ search = '', category = '', country = '', language = '' } = {}) {
-    let url = `${BASE_URL}/news`;
+export async function fetchNews({ search = '', category = '', country = '', language = '' } = {}, page = '') {
+    const query = new URLSearchParams({ ...(search && { q: search }), ...(page && { page }) });
+    let path = '/news';
+    if (search) path = '/news/search';
+    else if (category) path = `/news/category/${encodeURIComponent(category)}`;
+    else if (country) path = `/news/country/${encodeURIComponent(country)}`;
+    else if (language) path = `/news/language/${encodeURIComponent(language)}`;
 
-    if (search) {
-        url = `${BASE_URL}/news/search?q=${encodeURIComponent(search)}`;
-    } else if (category) {
-        url = `${BASE_URL}/news/category/${encodeURIComponent(category)}`;
-    } else if (country) {
-        url = `${BASE_URL}/news/country/${encodeURIComponent(country)}`;
-    } else if (language) {
-        url = `${BASE_URL}/news/language/${encodeURIComponent(language)}`;
-    }
-
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`Server status ${res.status}`);
-    const data = await res.json();
-    return data.articles || [];
+    const data = await request(`${path}?${query}`);
+    return { articles: data.articles || [], nextPage: data.nextPage || null };
 }
 
 /**
  * Fetch personalized recommendations for user
  */
 export async function fetchRecommendations() {
-    const res = await fetch(`${BASE_URL}/recommendations/${USER_ID}`);
-    if (!res.ok) throw new Error(`Server status ${res.status}`);
-    const data = await res.json();
-    return data.articles || data.recommendations || [];
+    return (await request(`/recommendations/${USER_ID}`)).articles || [];
 }
 
 /**
  * Fetch saved articles for user
  */
 export async function fetchSavedArticles() {
-    const res = await fetch(`${BASE_URL}/saved/${USER_ID}`);
-    if (!res.ok) return [];
-    const data = await res.json();
-    return data.articles || [];
+    return (await request(`/saved/${USER_ID}`)).articles || [];
 }
 
 /**
@@ -50,19 +63,15 @@ export async function saveArticle(article) {
     const articleId = getArticleId(article);
     if (!articleId) return;
 
-    await fetch(`${BASE_URL}/saved`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            userId: USER_ID,
-            articleId,
-            title: article.title || 'Untitled',
-            description: article.description || '',
-            image: article.image || '',
-            url: article.url || '',
-            source: article.source || '',
-            publishedAt: article.publishedAt || ''
-        })
+    await post('/saved', {
+        userId: USER_ID,
+        articleId,
+        title: article.title || 'Untitled',
+        description: article.description || '',
+        image: article.image || '',
+        url: article.url || '',
+        source: article.source || '',
+        publishedAt: article.publishedAt || ''
     });
 }
 
@@ -71,9 +80,7 @@ export async function saveArticle(article) {
  */
 export async function removeSavedArticle(articleId) {
     if (!articleId) return;
-    await fetch(`${BASE_URL}/saved/${USER_ID}/${encodeURIComponent(articleId)}`, {
-        method: 'DELETE'
-    });
+    await request(`/saved/${USER_ID}/${encodeURIComponent(articleId)}`, { method: 'DELETE' });
 }
 
 /**
@@ -86,11 +93,7 @@ export async function sendInteraction(articleId, event, duration, category) {
     if (category) body.category = category;
 
     try {
-        await fetch(`${BASE_URL}/interactions`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
-        });
+        await post('/interactions', body);
     } catch (err) {
         console.warn('Interaction logging warning:', err);
     }
@@ -100,65 +103,15 @@ export async function sendInteraction(articleId, event, duration, category) {
 /**
  * AI Action Endpoints
  */
-export async function aiSummarize(text) {
-    const res = await fetch(`${BASE_URL}/ai/summarize`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text })
-    });
-    const data = await res.json();
-    return data.summary;
-}
-
-export async function aiExplain(text) {
-    const res = await fetch(`${BASE_URL}/ai/explain`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text })
-    });
-    const data = await res.json();
-    return data.explanation;
-}
-
-export async function aiKeypoints(text) {
-    const res = await fetch(`${BASE_URL}/ai/keypoints`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text })
-    });
-    const data = await res.json();
-    return data.keypoints;
-}
-
-export async function aiSentiment(text) {
-    const res = await fetch(`${BASE_URL}/ai/sentiment`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text })
-    });
-    const data = await res.json();
-    return data.sentiment;
-}
-
-export async function aiChat(text, question) {
-    const res = await fetch(`${BASE_URL}/ai/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, question })
-    });
-    const data = await res.json();
-    return data.answer;
-}
-
-export async function aiDailyBrief(articles) {
-    const res = await fetch(`${BASE_URL}/ai/daily-brief`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ articles })
-    });
-    const data = await res.json();
-    return data.brief;
-}
+export const aiSummarize = async (text) => (await post('/ai/summarize', { text })).summary;
+export const aiExplain = async (text) => (await post('/ai/explain', { text })).explanation;
+export const aiKeypoints = async (text) => (await post('/ai/keypoints', { text })).keypoints;
+export const aiSentiment = async (text) => (await post('/ai/sentiment', { text })).sentiment;
+export const aiChat = async (text, question) => (await post('/ai/chat', { text, question })).answer;
+export const aiDailyBrief = async (articles) =>
+    (await post('/ai/daily-brief', {
+        articles: articles.slice(0, 30).map(({ title, description }) => ({ title, description }))
+    })).brief;
 
 /**
  * Helper to extract unique Article ID

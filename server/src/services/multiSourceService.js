@@ -12,22 +12,28 @@ const normalizeTitle = (title) => {
 
 export const fetchAggregatedCandidates = async ({
   category = "top",
-  country = "in",
-  language = "en",
+  country,
+  language,
   page = "",
 } = {}) => {
+  let nextPage = null;
   const providers = [
     // 1. NewsData.io Primary API
     fetchNews({ category, country, language, page })
-      .then((res) => res.results || [])
+      .then((res) => {
+        nextPage = res.nextPage;
+        return res.results || [];
+      })
       .catch((err) => {
-        console.warn("⚠️ NewsData.io failed in aggregator:", err.message);
+        console.warn("NewsData.io failed in aggregator:", err.message);
         return [];
       }),
 
+    // The other sources have no pages, countries or languages.
+    ...(page || country || language ? [] : [
     // 2. Free Global RSS Feeds (BBC, Reuters, TechCrunch, NYT, CNBC, Wired)
     fetchRssNews(category).catch((err) => {
-      console.warn("⚠️ RSS aggregator failed:", err.message);
+      console.warn("RSS aggregator failed:", err.message);
       return [];
     }),
 
@@ -36,6 +42,7 @@ export const fetchAggregatedCandidates = async ({
 
     // 4. Optional NewsAPI.org (if NEWSAPI_ORG_KEY present)
     fetchNewsApiOrg(category).catch(() => []),
+    ]),
   ];
 
   const results = await Promise.allSettled(providers);
@@ -65,9 +72,5 @@ export const fetchAggregatedCandidates = async ({
   }
 
 
-  console.log(
-    `📡 Multi-Provider Aggregator: Pooled ${aggregatedCandidates.length} unique articles across active feeds [Category: "${category}"]`
-  );
-
-  return aggregatedCandidates;
+  return { articles: aggregatedCandidates, nextPage };
 };

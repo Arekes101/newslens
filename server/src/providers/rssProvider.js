@@ -1,4 +1,5 @@
 import Parser from "rss-parser";
+import { detectCategory } from "../utils/categoryDetector.js";
 
 const parser = new Parser({
   customFields: {
@@ -36,7 +37,6 @@ const RSS_FEEDS = {
   ],
   top: [
     { name: "BBC Top News", url: "http://feeds.bbci.co.uk/news/rss.xml" },
-    { name: "Reuters", url: "https://www.reutersagency.com/feed/?best-topics=top-news" },
   ],
 };
 
@@ -77,10 +77,14 @@ export const fetchRssNews = async (category = "top") => {
       }));
       results.push(...items);
     } catch (err) {
-      console.warn(`⚠️ RSS Feed failed [${feed.name}]:`, err.message);
+      console.warn(`RSS Feed failed [${feed.name}]:`, err.message);
     }
   });
 
   await Promise.allSettled(promises);
+  // No feed for this topic: keep the top stories that are about it.
+  if (catKey === "top" && category && category !== "top") {
+    return results.filter((item) => detectCategory(item.title, item.description) === category);
+  }
   return results;
 };

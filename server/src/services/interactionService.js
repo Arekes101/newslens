@@ -14,16 +14,15 @@ export const createInteraction = async ({
     articleId,
     event,
     duration,
+    category,
   });
 
-  console.log(`📌 [NEW INTERACTION LOGGED] Event: "${event}" | Article ID: "${articleId}" | User: "${userId}" | Dwell: ${duration}s`);
-
   // Instantly feed interaction & dwell duration into RL Bandit Engine
-  processRLTelemetry({ userId, category, event, duration });
+  await processRLTelemetry({ userId, category, event, duration });
 
   return interaction;
 };
 
 export const getUserInteractions = async (userId) => {
   return await Interaction.find({ userId }).sort({ createdAt: -1 });
-};
+};

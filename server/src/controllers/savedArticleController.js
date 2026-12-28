@@ -15,7 +15,7 @@ export const save = asyncHandler(async (req, res) => {
     url = "",
     source = "",
     publishedAt = "",
-  } = req.body;
+  } = req.body ?? {};
 
   if (!articleId || !title) {
     return res.status(400).json({

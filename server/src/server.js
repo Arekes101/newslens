@@ -9,10 +9,10 @@ const startServer = async () => {
     await connectDB();
 
     app.listen(PORT, () => {
-      console.log(`🚀 Server running on port http://localhost:${PORT}`);
+      console.log(`Server running at http://localhost:${PORT}`);
     });
   } catch (error) {
-    console.error("❌ Failed to start server:");
+    console.error("Failed to start server:");
     console.error(error.message);
     process.exit(1);
   }

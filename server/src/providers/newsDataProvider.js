@@ -10,6 +10,8 @@ export const fetchNews = async ({
   language = newsConfig.language,
   page = "",
 } = {}) => {
+  if (!process.env.NEWSDATA_API_KEY) return { results: [], nextPage: null };
+
   try {
     const params = {
       apikey: process.env.NEWSDATA_API_KEY,
