@@ -91,3 +91,7 @@ docs/            API reference, design notes, coursework reports
 - [Language model and recommender design](docs/llm-recommender.md)
 - [Technical documentation](docs/technical-documentation.md)
 - [Coursework reports](docs/coursework)
+
+## License
+
+[MIT](LICENSE)
