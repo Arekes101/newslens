@@ -43,10 +43,6 @@ export const rankAndExplainCandidates = async (candidates, userInteractions) => 
     return Array.isArray(evaluations) ? evaluations : [];
   } catch (err) {
     console.error("rankAndExplainCandidates error:", err.message);
-    return candidates.map((_, index) => ({
-      index,
-      score: 75,
-      reason: "Recommended based on overall popular interest."
-    }));
+    return []; // The ranking still has its own reasons.
   }
 };

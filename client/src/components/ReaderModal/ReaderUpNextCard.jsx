@@ -21,7 +21,7 @@ export default function ReaderUpNextCard({
             Next Story →
           </button>
         </div>
-      ) : (
+      ) : onLoadMore ? (
         <div className="up-next-card load-more-card">
           <div className="up-next-content">
             <h4 className="up-next-title">You've reached the end of this batch</h4>
@@ -31,6 +31,8 @@ export default function ReaderUpNextCard({
             {isLoadingMore ? 'Loading Stories...' : 'Load More Articles'}
           </button>
         </div>
+      ) : (
+        <p className="up-next-subtext">You've reached the end of this list.</p>
       )}
     </div>
   );

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { formatDate } from '../utils/formatDate';
 import {
     getArticleId,
     sendInteraction
@@ -99,7 +100,7 @@ export default function ArticleCard({
             <div className="card-content">
                 <div className="meta">
                     <span>{article.source || ''}</span>
-                    <span>{article.publishedAt || ''}</span>
+                    <span>{formatDate(article.publishedAt)}</span>
                 </div>
 
                 <h2>{article.title}</h2>
@@ -157,7 +158,7 @@ export default function ArticleCard({
                     <div style={{
                         marginTop: '12px',
                         fontSize: '11px',
-                        color: 'rgba(255, 255, 255, 0.45)',
+                        opacity: 0.65,
                         textTransform: 'capitalize',
                         letterSpacing: '0.04em',
                         fontWeight: '500'

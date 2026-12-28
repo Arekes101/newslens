@@ -5,7 +5,7 @@ export default function StateMessage({ message, isError, onRetry }) {
 
     return (
         <div className={`state-message ${isError ? 'error' : ''}`}>
-            <p dangerouslySetInnerHTML={{ __html: message }} />
+            <p style={{ whiteSpace: 'pre-line' }}>{message}</p>
             {onRetry && (
                 <button className="retry-btn" onClick={onRetry}>
                     Try Again

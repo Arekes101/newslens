@@ -56,8 +56,10 @@ $$\text{RecencyDecay}(a) = \max\left(0.60,\; 1.0 - \frac{\text{HoursOld}(a)}{48}
 | Action Event | Telemetry Condition | Reward Value ($R$) | Significance |
 | :--- | :--- | :--- | :--- |
 | `save` | Clicked Save button | **$+10.0$** | Maximum Intent |
+| `share` | Clicked Share button | **$+9.0$** | High Positive Intent |
 | `like` | Clicked Like button | **$+8.0$** | High Positive Preference |
 | `read` | Clicked Outbound Source link | **$+5.0$** | Strong Intent |
+| `ai_summary`, `ai_chat` | Used an AI tool on the story | **$+4.0$** | Engagement |
 | `modal_dwell` | Modal open for $>15\text{s}$ | **$+5.0$** | Deep Reading |
 | `modal_dwell` | Modal open for $5\text{s}-15\text{s}$ | **$+3.0$** | Moderate Reading |
 | `modal_dwell` | Modal open for $2\text{s}-5\text{s}$ | **$+1.0$** | Glance |
@@ -75,9 +77,10 @@ $$W_{\text{cat}} \leftarrow \max\left(0.1, W_{\text{cat}} + \alpha \cdot \left[ 
 ### 4.1. Strategy Pattern for Resilient LLM Inference
 The LLM sub-system implements the **Strategy Pattern** across multiple models:
 1. **Primary**: `gemini-3.6-flash`
-2. **Secondary**: `gemini-3.5-flash`
-3. **Tertiary**: `gemini-3.1-flash-lite`
-4. **Local Fallback**: `ollama:llama3.2:3b`
+2. **Secondary**: `gemini-3.1-flash-lite`
+3. **Tertiary**: `gemini-3.5-flash-lite`
+4. **Quaternary**: `gemini-3.5-flash`
+5. **Local Fallback**: `ollama:llama3.2:3b`
 
 ### 4.2. Category Detector Fallback (`categoryDetector.js`)
 Classifies incoming RSS/API articles lacking explicit category tags into standard topics (`sports`, `technology`, `business`, `science`, `world`) using weighted keyword matching.

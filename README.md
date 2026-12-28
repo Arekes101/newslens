@@ -2,6 +2,8 @@
 
 A news reader that learns which topics you care about. It ranks stories by what you like, save, skip and spend time reading, and tells you why each one was recommended.
 
+![The For You tab, shown with made-up stories](docs/screenshot.png)
+
 ## How the ranking works
 
 Each reader has a weight for every news category, stored in MongoDB. It is a simple epsilon-greedy bandit:
@@ -11,8 +13,10 @@ Each reader has a weight for every news category, stored in MongoDB. It is a sim
    | Action | Reward |
    | --- | --- |
    | Save | +10 |
+   | Share | +9 |
    | Like | +8 |
    | Open the source, or read for 15 s or more | +5 |
+   | Ask the AI for a summary or chat about the story | +4 |
    | Read for 5 to 15 s | +3 |
    | Read for 2 to 5 s | +1 |
    | Close within 2 s | -4 |
@@ -28,42 +32,57 @@ The app can also summarise an article, explain it simply, list key points, judge
 
 ## Run it
 
-You need Node.js 20 or later and MongoDB.
-
-Create `server/.env`:
-
-```env
-PORT=5000
-MONGODB_URI=mongodb://localhost:27017/newslens
-GEMINI_API_KEY=your_key
-
-# Optional news sources
-NEWSDATA_API_KEY=
-GNEWS_API_KEY=
-NEWSAPI_ORG_KEY=
-
-# Optional local fallback
-ENABLE_OLLAMA_FALLBACK=true
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=llama3.2:3b
-```
-
-Start the server and the client in two terminals:
+You need Node.js 22 or later and MongoDB.
 
 ```bash
-cd server && npm install && npm run dev
-cd client && npm install && npm run dev
+npm run setup
+cp server/.env.example server/.env
 ```
 
-Open http://localhost:3000.
+The app works without any key: it reads public RSS feeds and ranks them. Keys in `server/.env` add to that:
+
+| Variable | Adds |
+| --- | --- |
+| `GEMINI_API_KEY` | Summaries, chat and written reasons for each recommendation |
+| `ENABLE_OLLAMA_FALLBACK`, `OLLAMA_MODEL` | The same through a local Ollama model, when Gemini is unavailable |
+| `NEWSDATA_API_KEY` | Search, country and language filters, and "Load more" |
+| `GNEWS_API_KEY`, `NEWSAPI_ORG_KEY` | More sources |
+
+Start the server and the client in two terminals, then open http://localhost:3000:
+
+```bash
+npm run dev:server
+npm run dev:client
+```
+
+To run it as one app on port 5000, use `npm run build:client` and `npm start`.
 
 ## Test
 
 ```bash
-cd server && npm test
+npm test
 ```
 
-This runs five scripted checks on category detection, rewards, weight updates, ranking and explanations. They use a handful of made-up examples, so they show that the logic works, not how good the recommendations are for real readers.
+The tests cover rewards, category detection, ranking, merging of news sources and the API. They need MongoDB on port 27017 and use a separate database, `newslens_test`, which they empty. Set `TEST_MONGODB_URI` to use another one. News services and AI models are replaced by stand-ins, so the tests show that the logic works, not how good the recommendations are for real readers.
+
+## Project structure
+
+```text
+client/          React app
+server/src/
+  providers/     News sources and AI models
+  services/      Ranking, recommendations, saved articles
+  controllers/   Request checks and replies
+  models/        MongoDB collections
+server/tests/    Tests
+docs/            API reference, design notes, coursework reports
+```
+
+## Limits
+
+- There are no accounts. Each browser gets a random reader ID, and whoever knows an ID can read and change that reader's data. Add sign-in before you put it online.
+- The AI and recommendation endpoints accept 60 requests per address every 15 minutes (`AI_REQUESTS_PER_15_MINUTES`).
+- Ranking looks at the category and age of a story, not at its text.
 
 ## Documentation
 

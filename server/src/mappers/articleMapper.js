@@ -1,3 +1,6 @@
+/** Feeds are written by others, so only ordinary web links are passed on. */
+const webUrl = (url) => (/^https?:\/\//i.test(url ?? "") ? url : "");
+
 export const mapArticle = (article) => {
   let content = article.content ?? article.full_content ?? "";
   let description = article.description ?? article.snippet ?? "";
@@ -32,9 +35,9 @@ export const mapArticle = (article) => {
       article.image ??
       "https://placehold.co/600x400?text=No+Image",
 
-    url: article.link ?? article.url,
+    url: webUrl(article.link ?? article.url),
 
-    source: typeof article.source_name === 'string' ? article.source_name : (article.source?.name || article.source || "News"),
+    source: article.source_name || article.source?.name || article.source_id || "News",
 
     publishedAt: article.pubDate ?? article.publishedAt,
 
@@ -51,4 +54,3 @@ export const mapArticle = (article) => {
     language: article.language ?? "",
   };
 };
-

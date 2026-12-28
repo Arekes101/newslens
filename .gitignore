@@ -1,26 +1,9 @@
-# dependencies
 node_modules/
+dist/
 
-# logs
-logs
-*.log
-
-# environment
 .env
 
-# build
-dist/
-build/
-
-# editor
-.vscode/
-
-# OS
+*.log
 .DS_Store
 Thumbs.db
-
-instruct.txt
-
-.env
-venv/
-__pycache__/
+.vscode/

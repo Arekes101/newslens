@@ -10,27 +10,12 @@ export const saveArticle = async ({
   source,
   publishedAt,
 }) => {
-  const existingArticle = await SavedArticle.findOne({
-    userId,
-    articleId,
-  });
-
-  if (existingArticle) {
-    return existingArticle;
-  }
-
-  const savedArticle = await SavedArticle.create({
-    userId,
-    articleId,
-    title,
-    description,
-    image,
-    url,
-    source,
-    publishedAt,
-  });
-
-  return savedArticle;
+  // One step, so two quick clicks cannot both try to create the article.
+  return await SavedArticle.findOneAndUpdate(
+    { userId: String(userId), articleId: String(articleId) },
+    { $setOnInsert: { title, description, image, url, source, publishedAt } },
+    { upsert: true, returnDocument: "after", runValidators: true }
+  );
 };
 
 export const getSavedArticles = async (userId) => {
